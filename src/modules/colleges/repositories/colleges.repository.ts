@@ -1,0 +1,367 @@
+import "server-only";
+import { getSupabaseAdminClient } from "@/shared/lib/supabase/admin";
+import type {
+  ApprovedStudentRosterEntry,
+  CollegeAdditionRequestDTO,
+  CollegeDTO,
+  CollegeRequestStatus,
+} from "@/modules/colleges/types/colleges.types";
+import type { SearchCollegesQuery } from "@/modules/colleges/schemas/colleges.schema";
+
+export function normalizeCollegeName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function mapCollegeRow(row: Record<string, unknown>): CollegeDTO {
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    normalizedName: row.normalized_name as string,
+    aisheCode: (row.aishe_code as string | null) ?? null,
+    universityName: row.university_name as string,
+    state: row.state as string,
+    district: row.district as string,
+    city: (row.city as string | null) ?? null,
+    isPartner: Boolean(row.is_partner),
+    allowedEmailDomains: (row.allowed_email_domains as string[]) ?? [],
+    isActive: Boolean(row.is_active),
+  };
+}
+
+function mapRequestRow(row: Record<string, unknown>): CollegeAdditionRequestDTO {
+  return {
+    id: row.id as string,
+    requestedBy: row.requested_by as string,
+    proposedName: row.proposed_name as string,
+    universityName: row.university_name as string,
+    state: row.state as string,
+    district: row.district as string,
+    websiteUrl: (row.website_url as string | null) ?? null,
+    aisheCode: (row.aishe_code as string | null) ?? null,
+    status: row.status as CollegeRequestStatus,
+    resolvedCollegeId: (row.resolved_college_id as string | null) ?? null,
+    reviewedBy: (row.reviewed_by as string | null) ?? null,
+    reviewerNotes: (row.reviewer_notes as string | null) ?? null,
+    rejectionReason: (row.rejection_reason as string | null) ?? null,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
+}
+
+export interface CollegesRepository {
+  searchColleges(
+    filters: SearchCollegesQuery
+  ): Promise<{ items: CollegeDTO[]; total: number }>;
+  getCollegeById(collegeId: string): Promise<CollegeDTO | null>;
+  findMatchingCollege(
+    normalizedName: string,
+    state: string,
+    district: string
+  ): Promise<CollegeDTO | null>;
+  findPendingRequestDuplicate(
+    proposedName: string,
+    state: string,
+    district: string
+  ): Promise<CollegeAdditionRequestDTO | null>;
+  createAdditionRequest(input: {
+    requestedBy: string;
+    proposedName: string;
+    universityName: string;
+    state: string;
+    district: string;
+    websiteUrl: string | null;
+    aisheCode: string | null;
+  }): Promise<CollegeAdditionRequestDTO>;
+  listAdditionRequests(
+    status?: CollegeRequestStatus,
+    page?: number,
+    limit?: number
+  ): Promise<{ items: CollegeAdditionRequestDTO[]; total: number }>;
+  getAdditionRequestById(requestId: string): Promise<CollegeAdditionRequestDTO | null>;
+  createCollege(input: {
+    name: string;
+    universityName: string;
+    state: string;
+    district: string;
+    aisheCode: string | null;
+    isPartner: boolean;
+    allowedEmailDomains: string[];
+  }): Promise<CollegeDTO>;
+  updateAdditionRequestStatus(
+    requestId: string,
+    fields: {
+      status: CollegeRequestStatus;
+      resolvedCollegeId?: string | null;
+      reviewedBy: string;
+      reviewerNotes?: string | null;
+      rejectionReason?: string | null;
+    }
+  ): Promise<CollegeAdditionRequestDTO>;
+  upsertApprovedStudents(
+    collegeId: string,
+    entries: ApprovedStudentRosterEntry[]
+  ): Promise<number>;
+}
+
+export class SupabaseCollegesRepository implements CollegesRepository {
+  async searchColleges(
+    filters: SearchCollegesQuery
+  ): Promise<{ items: CollegeDTO[]; total: number }> {
+    const admin = getSupabaseAdminClient();
+    const from = (filters.page - 1) * filters.limit;
+    const to = from + filters.limit - 1;
+
+    let query = admin
+      .from("colleges")
+      .select("*", { count: "exact" })
+      .eq("is_active", true);
+
+    if (filters.state) {
+      query = query.ilike("state", filters.state);
+    }
+    if (filters.district) {
+      query = query.ilike("district", filters.district);
+    }
+    if (filters.universityName) {
+      query = query.ilike("university_name", `%${filters.universityName}%`);
+    }
+    if (filters.isPartner !== undefined) {
+      query = query.eq("is_partner", filters.isPartner);
+    }
+    if (filters.q) {
+      query = query.ilike("name", `%${filters.q}%`);
+    }
+
+    const { data, count, error } = await query
+      .order("is_partner", { ascending: false })
+      .order("name", { ascending: true })
+      .range(from, to);
+
+    if (error) {
+      throw new Error(`Failed to search colleges: ${error.message}`);
+    }
+
+    return {
+      items: (data ?? []).map((r) => mapCollegeRow(r as Record<string, unknown>)),
+      total: count ?? 0,
+    };
+  }
+
+  async getCollegeById(collegeId: string): Promise<CollegeDTO | null> {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("colleges")
+      .select("*")
+      .eq("id", collegeId)
+      .maybeSingle();
+
+    if (error || !data) {
+      return null;
+    }
+    return mapCollegeRow(data as Record<string, unknown>);
+  }
+
+  async findMatchingCollege(
+    normalizedName: string,
+    state: string,
+    district: string
+  ): Promise<CollegeDTO | null> {
+    const admin = getSupabaseAdminClient();
+    const { data } = await admin
+      .from("colleges")
+      .select("*")
+      .eq("normalized_name", normalizedName)
+      .ilike("state", state)
+      .ilike("district", district)
+      .maybeSingle();
+
+    return data ? mapCollegeRow(data as Record<string, unknown>) : null;
+  }
+
+  async findPendingRequestDuplicate(
+    proposedName: string,
+    state: string,
+    district: string
+  ): Promise<CollegeAdditionRequestDTO | null> {
+    const admin = getSupabaseAdminClient();
+    const { data } = await admin
+      .from("college_addition_requests")
+      .select("*")
+      .eq("status", "pending")
+      .ilike("proposed_name", proposedName)
+      .ilike("state", state)
+      .ilike("district", district)
+      .maybeSingle();
+
+    return data ? mapRequestRow(data as Record<string, unknown>) : null;
+  }
+
+  async createAdditionRequest(input: {
+    requestedBy: string;
+    proposedName: string;
+    universityName: string;
+    state: string;
+    district: string;
+    websiteUrl: string | null;
+    aisheCode: string | null;
+  }): Promise<CollegeAdditionRequestDTO> {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("college_addition_requests")
+      .insert({
+        requested_by: input.requestedBy,
+        proposed_name: input.proposedName,
+        university_name: input.universityName,
+        state: input.state,
+        district: input.district,
+        website_url: input.websiteUrl,
+        aishe_code: input.aisheCode,
+        status: "pending",
+      })
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      throw new Error(`Failed to create college request: ${error?.message ?? "unknown"}`);
+    }
+
+    return mapRequestRow(data as Record<string, unknown>);
+  }
+
+  async listAdditionRequests(
+    status?: CollegeRequestStatus,
+    page = 1,
+    limit = 20
+  ): Promise<{ items: CollegeAdditionRequestDTO[]; total: number }> {
+    const admin = getSupabaseAdminClient();
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+
+    let query = admin
+      .from("college_addition_requests")
+      .select("*", { count: "exact" });
+
+    if (status) {
+      query = query.eq("status", status);
+    }
+
+    const { data, count, error } = await query
+      .order("created_at", { ascending: false })
+      .range(from, to);
+
+    if (error) {
+      throw new Error(`Failed to list college requests: ${error.message}`);
+    }
+
+    return {
+      items: (data ?? []).map((r) => mapRequestRow(r as Record<string, unknown>)),
+      total: count ?? 0,
+    };
+  }
+
+  async getAdditionRequestById(
+    requestId: string
+  ): Promise<CollegeAdditionRequestDTO | null> {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("college_addition_requests")
+      .select("*")
+      .eq("id", requestId)
+      .maybeSingle();
+
+    if (error || !data) {
+      return null;
+    }
+    return mapRequestRow(data as Record<string, unknown>);
+  }
+
+  async createCollege(input: {
+    name: string;
+    universityName: string;
+    state: string;
+    district: string;
+    aisheCode: string | null;
+    isPartner: boolean;
+    allowedEmailDomains: string[];
+  }): Promise<CollegeDTO> {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("colleges")
+      .insert({
+        name: input.name,
+        normalized_name: normalizeCollegeName(input.name),
+        university_name: input.universityName,
+        state: input.state,
+        district: input.district,
+        aishe_code: input.aisheCode,
+        is_partner: input.isPartner,
+        allowed_email_domains: input.allowedEmailDomains,
+        is_active: true,
+      })
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      throw new Error(`Failed to create college: ${error?.message ?? "unknown"}`);
+    }
+
+    return mapCollegeRow(data as Record<string, unknown>);
+  }
+
+  async updateAdditionRequestStatus(
+    requestId: string,
+    fields: {
+      status: CollegeRequestStatus;
+      resolvedCollegeId?: string | null;
+      reviewedBy: string;
+      reviewerNotes?: string | null;
+      rejectionReason?: string | null;
+    }
+  ): Promise<CollegeAdditionRequestDTO> {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("college_addition_requests")
+      .update({
+        status: fields.status,
+        resolved_college_id: fields.resolvedCollegeId ?? null,
+        reviewed_by: fields.reviewedBy,
+        reviewer_notes: fields.reviewerNotes ?? null,
+        rejection_reason: fields.rejectionReason ?? null,
+      })
+      .eq("id", requestId)
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      throw new Error(`Failed to update college request: ${error?.message ?? "unknown"}`);
+    }
+
+    return mapRequestRow(data as Record<string, unknown>);
+  }
+
+  async upsertApprovedStudents(
+    collegeId: string,
+    entries: ApprovedStudentRosterEntry[]
+  ): Promise<number> {
+    const admin = getSupabaseAdminClient();
+    const rows = entries.map((e) => ({
+      college_id: collegeId,
+      roll_number: e.rollNumber.trim(),
+      institutional_email: e.studentEmail ?? null,
+      academic_year: e.academicYear ?? null,
+    }));
+
+    const { data, error } = await admin
+      .from("college_approved_students")
+      .upsert(rows, { onConflict: "college_id,roll_number" })
+      .select("id");
+
+    if (error) {
+      throw new Error(`Failed to upsert approved students: ${error.message}`);
+    }
+
+    return data?.length ?? rows.length;
+  }
+}
+
+export const defaultCollegesRepository = new SupabaseCollegesRepository();
