@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { UserPlus } from "lucide-react";
+import { Eye, EyeOff, GraduationCap, UserPlus } from "lucide-react";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -23,6 +23,7 @@ export function RegisterForm() {
   const [email, setEmail] = React.useState("");
   const [mobile, setMobile] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
 
@@ -65,6 +66,12 @@ export function RegisterForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
+        <div className="mb-2 flex items-center gap-2 text-sm font-bold text-[#047857]">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#047857] text-white">
+            <GraduationCap className="h-4 w-4" aria-hidden="true" />
+          </span>
+          Nexorium Ed Tech
+        </div>
         <CardTitle>Create your Nexorium account</CardTitle>
         <CardDescription>
           Register to begin your verified pan-India student or learner journey.
@@ -113,14 +120,25 @@ export function RegisterForm() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                className="pr-10"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#1C1917]"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
             <p className="text-xs text-slate-500">
               Minimum 8 characters with uppercase, lowercase, number, and special character.
             </p>

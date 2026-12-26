@@ -196,7 +196,10 @@ export class SupabaseCertificatesRepository implements CertificatesRepository {
       p_verification_code: verificationCode,
     });
 
-    if (error || !data || !Array.isArray(data) || data.length === 0) {
+    if (error) {
+      throw new Error(`Certificate verification query failed: ${error.message}`);
+    }
+    if (!data || !Array.isArray(data) || data.length === 0) {
       return null;
     }
 

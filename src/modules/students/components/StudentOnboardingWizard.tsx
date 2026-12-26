@@ -62,53 +62,113 @@ export function StudentOnboardingWizard({
   const [success, setSuccess] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
 
-  async function handleSearchColleges() {
+  function handleSwitchCategory(nextCategory: RegistrationCategory) {
+    if (nextCategory === category) return;
+    setCategory(nextCategory);
+    // Clear incompatible college selection and search results when changing path.
+    setSelectedCollege(null);
+    setColleges([]);
+    setSearchQuery("");
     setError(null);
-    const params = new URLSearchParams();
-    if (searchQuery.trim()) params.set("q", searchQuery.trim());
-    if (category === "partner_college") params.set("isPartner", "true");
-    if (category === "non_partner_college") params.set("isPartner", "false");
-
-    const res = await fetch(`/api/v1/colleges?${params.toString()}`);
-    const payload = (await res.json()) as {
-      success: boolean;
-      data?: CollegeDTO[];
-      error?: { message: string };
-    };
-    if (res.ok && payload.success && payload.data) {
-      setColleges(payload.data);
-    } else {
-      setError(payload.error?.message ?? "Failed to search colleges.");
+    setSuccess(null);
+    if (nextCategory !== "unlisted_college") {
+      setUnlistedWebsite("");
     }
   }
 
+  async function handleSearchColleges() {
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (searchQuery.trim()) params.set("q", searchQuery.trim());
+      if (category === "partner_college") params.set("isPartner", "true");
+      if (category === "non_partner_college") params.set("isPartner", "false");
+
+      const res = await fetch(`/api/v1/colleges?${params.toString()}`);
+      const payload = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        data?: CollegeDTO[];
+        error?: { message?: string };
+      } | null;
+      if (res.ok && payload?.success && payload.data) {
+        setColleges(payload.data);
+      } else {
+        setError(payload?.error?.message ?? "Failed to search colleges.");
+      }
+    } catch {
+      setError("Unable to search colleges right now. Please try again.");
+    }
+  }
+
+  const trimmedUnlistedName = unlistedName.trim();
+  const trimmedUniversity = universityName.trim();
+  const trimmedState = state.trim();
+  const trimmedDistrict = district.trim();
+  const trimmedWebsite = unlistedWebsite.trim();
+  const isUnlistedFormComplete =
+    trimmedUnlistedName.length >= 3 &&
+    trimmedUniversity.length >= 3 &&
+    trimmedState.length >= 2 &&
+    trimmedDistrict.length >= 2;
+
   async function handleRequestUnlistedCollege() {
+    if (loading || collegeAdditionRequestId) return;
     setError(null);
     setSuccess(null);
+
+    if (trimmedUnlistedName.length < 3) {
+      setError("Proposed college name must be at least 3 characters.");
+      return;
+    }
+    if (trimmedUniversity.length < 3) {
+      setError("University name is required (at least 3 characters).");
+      return;
+    }
+    if (trimmedState.length < 2) {
+      setError("State is required.");
+      return;
+    }
+    if (trimmedDistrict.length < 2) {
+      setError("District is required.");
+      return;
+    }
+    if (trimmedWebsite) {
+      try {
+        new URL(trimmedWebsite);
+      } catch {
+        setError("Enter a valid official college website URL (e.g. https://gec.ac.in).");
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/v1/colleges/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          collegeName: unlistedName,
-          universityName,
-          state,
-          district,
-          websiteUrl: unlistedWebsite,
+          collegeName: trimmedUnlistedName,
+          universityName: trimmedUniversity,
+          state: trimmedState,
+          district: trimmedDistrict,
+          websiteUrl: trimmedWebsite,
         }),
       });
-      const payload = (await res.json()) as {
-        success: boolean;
+      const payload = (await res.json().catch(() => null)) as {
+        success?: boolean;
         data?: { id: string };
-        error?: { message: string };
-      };
-      if (!res.ok || !payload.success || !payload.data) {
-        setError(payload.error?.message ?? "Could not submit unlisted college request.");
+        error?: { message?: string };
+      } | null;
+      if (!res.ok || !payload?.success || !payload.data) {
+        setError(payload?.error?.message ?? "Could not submit unlisted college request.");
         return;
       }
       setCollegeAdditionRequestId(payload.data.id);
-      setSuccess("Unlisted college request submitted. Now save your academic profile below.");
+      setSuccess(
+        "Unlisted college request submitted and pending admin review. Now save your academic profile below."
+      );
+    } catch {
+      setError("Unable to submit unlisted college request right now. Your input is preserved.");
     } finally {
       setLoading(false);
     }
@@ -169,8 +229,12 @@ export function StudentOnboardingWizard({
       setSuccess(
         payload.data.verificationStatus === "verified"
           ? `Automatically verified via ${payload.data.verificationMethod}!`
-          : "Academic details saved. Upload your college ID proof to complete verification."
+          : payload.data.verificationStatus === "pending_review"
+            ? "Your profile is currently pending administrative review. No additional upload is required unless requested."
+            : "Academic details saved. Upload your college ID proof to complete verification."
       );
+    } catch {
+      setError("Unable to save academic details right now. Your input is preserved.");
     } finally {
       setLoading(false);
     }
@@ -205,6 +269,8 @@ export function StudentOnboardingWizard({
 
       setProfile(payload.data);
       setSuccess("Verification document uploaded securely and queued for review.");
+    } catch {
+      setError("Unable to upload document right now. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -213,7 +279,7 @@ export function StudentOnboardingWizard({
   const isLockedVerified = profile?.verificationStatus === "verified";
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-6 py-8">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
@@ -306,7 +372,8 @@ export function StudentOnboardingWizard({
                   key={value}
                   type="button"
                   variant={category === value ? "default" : "outline"}
-                  onClick={() => setCategory(value)}
+                  onClick={() => handleSwitchCategory(value)}
+                  data-testid={`path-button-${value}`}
                 >
                   {label}
                 </Button>
@@ -356,30 +423,72 @@ export function StudentOnboardingWizard({
             ) : (
               <div className="grid gap-3 rounded-md border bg-slate-50 p-4 sm:grid-cols-2">
                 <div className="space-y-1 sm:col-span-2">
-                  <Label>Proposed College Name</Label>
+                  <Label htmlFor="unlisted-college-name">Proposed College Name *</Label>
                   <Input
+                    id="unlisted-college-name"
                     value={unlistedName}
                     onChange={(e) => setUnlistedName(e.target.value)}
                     placeholder="Government Engineering College..."
+                    data-testid="unlisted-college-name-input"
                   />
                 </div>
                 <div className="space-y-1 sm:col-span-2">
-                  <Label>Official Website URL (optional)</Label>
+                  <Label htmlFor="unlisted-university">University Name *</Label>
                   <Input
+                    id="unlisted-university"
+                    value={universityName}
+                    onChange={(e) => setUniversityName(e.target.value)}
+                    placeholder="State Technical University"
+                    data-testid="unlisted-university-input"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="unlisted-state">State *</Label>
+                  <Input
+                    id="unlisted-state"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    placeholder="Uttar Pradesh"
+                    data-testid="unlisted-state-input"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="unlisted-district">District *</Label>
+                  <Input
+                    id="unlisted-district"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    placeholder="Lucknow"
+                    data-testid="unlisted-district-input"
+                  />
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label htmlFor="unlisted-website">Official Website URL (optional)</Label>
+                  <Input
+                    id="unlisted-website"
                     value={unlistedWebsite}
                     onChange={(e) => setUnlistedWebsite(e.target.value)}
                     placeholder="https://gec.ac.in"
+                    data-testid="unlisted-website-input"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={handleRequestUnlistedCollege}
-                    disabled={loading}
+                    disabled={loading || Boolean(collegeAdditionRequestId) || !isUnlistedFormComplete}
+                    data-testid="submit-unlisted-college-button"
                   >
-                    Submit Unlisted College Request
+                    {collegeAdditionRequestId
+                      ? "Request Submitted (Pending Review)"
+                      : "Submit Unlisted College Request"}
                   </Button>
+                  {!collegeAdditionRequestId && !isUnlistedFormComplete && (
+                    <span className="text-xs text-slate-500">
+                      Complete college name, university, state, and district to submit.
+                    </span>
+                  )}
                 </div>
               </div>
             )}
@@ -483,7 +592,7 @@ export function StudentOnboardingWizard({
         </Card>
       )}
 
-      {profile && !isLockedVerified && (
+      {profile && !isLockedVerified && profile.verificationStatus !== "pending_review" && (
         <Card>
           <CardHeader>
             <CardTitle>Step 3: Upload College ID Proof</CardTitle>
@@ -506,6 +615,15 @@ export function StudentOnboardingWizard({
             </CardContent>
           </form>
         </Card>
+      )}
+
+      {profile?.verificationStatus === "pending_review" && (
+        <Alert data-testid="pending-review-notice">
+          <AlertTitle>Verification Under Review</AlertTitle>
+          <AlertDescription>
+            Your academic profile and verification request are currently awaiting review. You will be notified as soon as a decision is made.
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );

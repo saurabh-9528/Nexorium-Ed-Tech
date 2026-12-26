@@ -4,6 +4,11 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
+  // Public Razorpay Key ID for Standard Checkout (test keys start rzp_test_).
+  // Must match server-only RAZORPAY_KEY_ID used by the Orders API. Optional so
+  // the app still builds/runs without payments configured; checkout shows a
+  // clear configuration message instead of failing obscurely.
+  NEXT_PUBLIC_RAZORPAY_KEY_ID: z.string().optional(),
   NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
   NEXT_PUBLIC_POSTHOG_HOST: z.string().url().optional(),
 });
@@ -16,11 +21,18 @@ const serverEnvSchema = publicEnvSchema.extend({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  CRON_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM_ADDRESS: z.string().email().optional(),
   MUX_TOKEN_ID: z.string().optional(),
   MUX_TOKEN_SECRET: z.string().optional(),
   MUX_WEBHOOK_SECRET: z.string().optional(),
+  MUX_SIGNING_KEY_ID: z.string().optional(),
+  MUX_SIGNING_PRIVATE_KEY: z.string().optional(),
+  TRUSTED_PROXY_PROVIDER: z
+    .enum(["none", "vercel", "cloudflare", "reverse_proxy"])
+    .optional(),
+  TRUSTED_PROXY_HOPS: z.string().optional(),
   SENTRY_DSN: z.string().optional(),
 });
 

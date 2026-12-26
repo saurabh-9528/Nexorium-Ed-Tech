@@ -16,11 +16,16 @@ import type {
   UpdatePasswordInput,
 } from "@/modules/auth/schemas/auth.schema";
 import type { RequestMeta } from "@/modules/auth/types/auth.types";
+import {
+  emitAccountWelcomeEvent,
+  type BusinessEventProducerDeps,
+} from "@/modules/notifications/events";
 
 export interface AuthServiceDeps {
   rateLimiter: RateLimiter;
   repo: AuthRepository;
   audit: typeof writeAuditLog;
+  notificationDeps?: BusinessEventProducerDeps;
 }
 
 const defaultDeps: AuthServiceDeps = {
@@ -96,6 +101,13 @@ export async function registerUser(
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
+
+  if (data.user?.id) {
+    await emitAccountWelcomeEvent(
+      { userId: data.user.id, fullName: input.fullName },
+      deps.notificationDeps
+    );
+  }
 
   return {
     userId: data.user?.id ?? null,

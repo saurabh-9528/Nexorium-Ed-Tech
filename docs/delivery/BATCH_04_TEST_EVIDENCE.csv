@@ -1,0 +1,11 @@
+suite,category,files,passed_tests,failed_tests,exit_code,run_scope,classification
+npm run typecheck (pre-build),static_check,all,0,0,0,fresh Batch 04-C1,PASS BY EXECUTION
+npm run lint,static_check,all,0,0,0,fresh Batch 04-C1,PASS BY EXECUTION
+npm test,unit_and_service,53,275,0,0,fresh Batch 04-C1,PASS BY EXECUTION
+npm run build,production_build,63 routes,63,0,0,fresh Batch 04-C1,PASS BY EXECUTION
+npm run typecheck (post-build),static_check,all,0,0,0,fresh Batch 04-C1,PASS BY EXECUTION
+npm run test:e2e -- --workers=2,browser_e2e,14 specs,57,0,0,fresh Batch 04-C1 (natural exit),PASS BY EXECUTION
+PG16 regular DB suites (16 migrations),database_integration,8,49,0,0,Batch 04 baseline (0 SQL/repo/service edits in C1),PASS BY EXECUTION (Batch 04)
+PG16 notification-worker.db.test.ts,database_integration,1,20,0,0,Batch 04 baseline (0 SQL/repo/service edits in C1),PASS BY EXECUTION (Batch 04)
+PG16 business-events.db.test.ts,database_integration,1,5,0,0,Batch 04 baseline (0 SQL/repo/service edits in C1),PASS BY EXECUTION (Batch 04)
+TOTAL UNIQUE PASSING TESTS,summary,77 files/specs,406,0,0,275 + 74 + 57 (zero double-counting),PASS BY EXECUTION

@@ -1,0 +1,11 @@
+suite,execution_phase,command,files_or_scope,tests_passed,duration,exit_code,evidence_notes
+TypeScript Check,Batch 04-C1 (zero app code edits in B05),npm run typecheck,entire repository,pass,baseline,0,Unchanged app source in Batch 05
+ESLint Check,Batch 04-C1 (zero app code edits in B05),npm run lint,entire repository,pass,baseline,0,Unchanged app source in Batch 05
+Unit & Service Tests,Batch 04-C1 (zero app code edits in B05),npm test,53 test files,275,baseline,0,All 53 files passing
+Production Build,Batch 04-C1 (zero app code edits in B05),npm run build,Next.js 63 routes,63,baseline,0,63/63 static/dynamic routes compiled
+PG16 Regular DB Suites,Batch 05 Fresh (task-697),npx vitest run --no-file-parallelism (8 DB files),8 files (payments/assessments/courses/progress/outbox/colleges),49,73.02s,0,All 16 migrations applied on nexorium_b5_reg_test
+PG16 Isolated Worker DB,Batch 05 Fresh (task-697),NEXORIUM_ISOLATED_OUTBOX=1 notification-worker.db.test.ts,1 file (concurrency matrix 2/5/10x1/10/50),20,37.45s,0,Applied on nexorium_b5_worker_test
+PG16 Business Events DB,Batch 05 Fresh (task-697),NEXORIUM_EVENT_INTEGRATION=1 business-events.db.test.ts,1 file (tenant isolation + 10 concurrent producers),5,6.31s,0,Applied on nexorium_b5_events_test; cleanup verified
+Playwright E2E Run 1,Batch 05 Fresh (task-696),npm run test:e2e -- --workers=2,57 Chromium E2E tests,57,1.3m,0,First consecutive run exited naturally
+Playwright E2E Run 2,Batch 05 Fresh (task-696),npm run test:e2e -- --workers=2,57 Chromium E2E tests,57,1.4m,0,Second consecutive run exited naturally; no flakiness
+Dependency Audit,Batch 05 (offline sandbox),npm audit --omit=dev --json,npm registry,0 (blocked),n/a,1,ENOTFOUND registry.npmjs.org — owner-side check required

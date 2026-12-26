@@ -17,10 +17,16 @@ import type {
   OpportunityType,
   OpportunityWithEligibilityDTO,
 } from "@/modules/internships/types/internships.types";
+import {
+  emitApplicationStatusChangedEvent,
+  emitApplicationSubmittedEvent,
+  type BusinessEventProducerDeps,
+} from "@/modules/notifications/events";
 
 export interface CareerServiceDeps {
   repo: OpportunitiesRepository;
   audit: typeof writeAuditLog;
+  notificationDeps?: BusinessEventProducerDeps;
 }
 
 const defaultDeps: CareerServiceDeps = {
@@ -163,6 +169,18 @@ export async function applyToOpportunity(
     userAgent: meta.userAgent,
   });
 
+  await emitApplicationSubmittedEvent(
+    {
+      applicationId: created.id,
+      opportunityId,
+      opportunityType: expectedType,
+      opportunityTitle: opportunity.title,
+      partnerId: opportunity.partnerId,
+      studentId: actor.userId,
+    },
+    deps.notificationDeps
+  );
+
   return created;
 }
 
@@ -245,6 +263,20 @@ export async function updateApplicationStatus(
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
+
+  if (application.status !== status) {
+    await emitApplicationStatusChangedEvent(
+      {
+        applicationId,
+        opportunityType: opportunity.opportunityType,
+        opportunityTitle: opportunity.title,
+        studentId: application.studentId,
+        fromStatus: application.status,
+        toStatus: status,
+      },
+      deps.notificationDeps
+    );
+  }
 
   return updated;
 }

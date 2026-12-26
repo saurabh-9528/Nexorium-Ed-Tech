@@ -1,0 +1,61 @@
+TestID,Scenario,TestFile,EvidenceType,Result,Notes
+TC-001,hls.js dynamic import initialization,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,hls.js@1.7.5 dynamically imported
+TC-002,Native HLS capability fallback (Safari/iOS),src/modules/enrollments/components/LessonVideoPlayer.tsx,Platform-Specific / Source,SOURCE INSPECTION ONLY,canPlayType('application/vnd.apple.mpegurl'); requires Safari/iOS
+TC-003,Actual master.m3u8 playlist loading,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,requestedPaths contains master.m3u8
+TC-004,Actual MPEG-TS segment loading,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,requestedPaths contains .ts segments
+TC-005,Actual H.264/AAC HLS playback,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Decoded FFmpeg testsrc2 video frame
+TC-006,Playback time advancement,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,currentTime > 0.3 verified
+TC-007,Pause and resume,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,video.paused verified true on pause
+TC-008,Seek forward to 12s,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,currentTime >= 11.5 verified
+TC-009,Seek backward to 4s,tests/e2e/adaptive-hls-lifecycle.spec.ts,Playwright E2E,PASS BY EXECUTION,currentTime <= 5 verified
+TC-010,Playback speed selector (0.5x-2x),tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,1x speed selector visible & functional
+TC-011,Volume slider,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,volume slider rendered on desktop
+TC-012,Mute and unmute toggle,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Clicked before playback start
+TC-013,Automatic ABR quality default,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Auto (720p) active on load
+TC-014,Available variant enumeration (360p & 720p),tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Dynamic from hls.levels
+TC-015,Manual 360p selection,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Selected via video-quality-select
+TC-016,Manual 720p selection,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Selected via video-quality-select
+TC-017,Return to Auto quality (-1),tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Selected -1 via video-quality-select
+TC-018,Quality switch preserves position,tests/e2e/adaptive-hls-lifecycle.spec.ts,Playwright E2E,PASS BY EXECUTION,Position >= 13s preserved after switching to 360p
+TC-019,Loading indicator,tests/e2e/protected-video.spec.ts,Playwright E2E,PASS BY EXECUTION,Preparing video button state
+TC-020,Buffering indicator,src/modules/enrollments/components/LessonVideoPlayer.tsx,Source Inspection,SOURCE INSPECTION ONLY,onWaiting/onPlaying spinner overlay
+TC-021,Manifest unavailable error handling,tests/e2e/protected-video.spec.ts,Playwright E2E,PASS BY EXECUTION,Controlled unavailable alert
+TC-022,Temporary segment failure recovery,tests/e2e/adaptive-hls-lifecycle.spec.ts,Playwright E2E,PASS BY EXECUTION,seg_000.ts HTTP 500 recovered (segmentAttempts >= 2)
+TC-023,Bounded network recovery,tests/e2e/adaptive-hls-lifecycle.spec.ts,Playwright E2E,PASS BY EXECUTION,MAX_HLS_AUTO_RETRIES=2 verified during recovery
+TC-024,Manual retry button,tests/e2e/protected-video.spec.ts,Playwright E2E,PASS BY EXECUTION,Retry Playback button verified
+TC-025,Protected playback authorization (BUG-016),src/modules/courses/__tests__/protected-video-playback.test.ts,Automated Unit,PASS BY EXECUTION,Server-authorized RS256 token signing
+TC-026,Missing signing config fails closed (503),tests/e2e/protected-video.spec.ts,Playwright E2E,PASS BY EXECUTION,503 alert without unsigned fallback
+TC-027,Authorization renewal,tests/e2e/adaptive-hls-renewal.spec.ts,Playwright E2E,PASS BY EXECUTION,Renew Playback called backend (playbackCall === 2)
+TC-028,Expired authorization detection,tests/e2e/protected-video.spec.ts,Playwright E2E,PASS BY EXECUTION,Expiry timer transitions to expired state
+TC-029,Enrollment revoked (403) handling,tests/e2e/protected-video.spec.ts,Playwright E2E,PASS BY EXECUTION,403 enrollment-required alert
+TC-030,Playback position preservation on renewal,tests/e2e/adaptive-hls-renewal.spec.ts,Playwright E2E,PASS BY EXECUTION,Restored near 9s (8..11s) after token renewal
+TC-031,Progress retrieval (GET /progress),src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Real PG + Unit,PASS BY EXECUTION,Verified on PG16 + migration 000004
+TC-032,Progress persistence (PUT /progress),src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Real PG + Unit,PASS BY EXECUTION,Verified on PG16 + migration 000004
+TC-033,Cross-session click Resume restores time,tests/e2e/adaptive-hls-resume.spec.ts,Playwright E2E (Mocked API),PASS BY EXECUTION,Session B clicked Resume (0:12); currentTime 11..15s
+TC-034,Separate-session resume,src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Real PG,PASS BY EXECUTION,Verified in PG16 via service + substitute PG repo
+TC-035,Cross-device resume simulation,src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Real PG,PASS BY EXECUTION,Verified in PG16 via service + substitute PG repo
+TC-036,Concurrent progress updates,src/modules/enrollments/repositories/enrollments.repository.ts,Source Inspection,SOURCE INSPECTION ONLY,Update-existing-row preserves is_completed
+TC-037,Independent student progress,src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Real PG,PASS BY EXECUTION,Scoped by enrollment_id
+TC-038,Independent lesson progress,src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Real PG,PASS BY EXECUTION,Unique (enrollment_id,lesson_id)
+TC-039,Existing completion preservation,src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Real PG,PASS BY EXECUTION,is_completed & completed_at unchanged
+TC-040,No automatic certificate issuance,src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Real PG,PASS BY EXECUTION,Position save never marks lesson complete
+TC-041,English captions track activation,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,textTrack[en].mode === 'showing'
+TC-042,Hindi captions track activation & UTF-8 render,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,textTrack[hi].mode === 'showing' + visually inspected
+TC-043,Captions disabled (off),tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Selected 'off'
+TC-044,Missing captions selector hidden,tests/e2e/adaptive-hls-lifecycle.spec.ts,Playwright E2E,PASS BY EXECUTION,video-captions-select count === 0
+TC-045,Poster fallback,src/modules/enrollments/components/LessonVideoPlayer.tsx,Source Inspection,SOURCE INSPECTION ONLY,poster={posterUrl ?? undefined}
+TC-046,Keyboard shortcut 'm' mute,tests/e2e/adaptive-hls-lifecycle.spec.ts,Playwright E2E,PASS BY EXECUTION,video.muted === true on keyboard 'm'
+TC-047,Fullscreen toggle,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,video-fullscreen-toggle visible
+TC-048,Picture-in-Picture toggle (conditional),tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Rendered when pictureInPictureEnabled
+TC-049,Lesson switching,tests/e2e/video-learning-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Next/Previous & sidebar switch
+TC-050,Rapid lesson switching cleanup,src/modules/enrollments/components/LessonVideoPlayer.tsx,Source Inspection,SOURCE INSPECTION ONLY,cancelled flag + destroyHls()
+TC-051,Unmount cleanup,src/modules/enrollments/components/LessonVideoPlayer.tsx,Source Inspection,SOURCE INSPECTION ONLY,useEffect cleanup pauses + destroys HLS
+TC-052,Stale fetch response handling,src/modules/enrollments/components/LessonVideoPlayer.tsx,Source Inspection,SOURCE INSPECTION ONLY,AbortController per request
+TC-053,Account switching safety,src/modules/enrollments/services/enrollments.service.ts,Source Inspection,SOURCE INSPECTION ONLY,Server progress authoritative by auth userId
+TC-054,Offline progress fallback,src/modules/enrollments/components/LessonVideoPlayer.tsx,Source Inspection,SOURCE INSPECTION ONLY,sessionStorage numeric fallback (no tokens)
+TC-055,Article lesson rendering,tests/e2e/video-learning-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Markdown notes rendered
+TC-056,Assignment accessibility regression,tests/e2e/assignment-deadline.spec.ts,Playwright E2E,PASS BY EXECUTION,P2-T01/P2-T02/P2-T03 specs green
+TC-057,Curriculum navigation,tests/e2e/video-learning-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Sidebar & active highlight verified
+TC-058,Mobile responsiveness (360px),tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,hls-360-captions-hi.png visually inspected
+TC-059,Desktop responsiveness (1440px/1920px),tests/e2e/adaptive-hls-lifecycle.spec.ts,Playwright E2E,PASS BY EXECUTION,hls-1440-captions-hi.png + hls-lifecycle-1920.png inspected
+TC-060,Complete synthetic HLS learning journey,tests/e2e/adaptive-hls-player.spec.ts,Playwright E2E,PASS BY EXECUTION,Load -> quality -> captions -> seek -> pause -> resume

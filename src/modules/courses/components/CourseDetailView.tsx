@@ -15,9 +15,12 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import type { CourseDetailDTO } from "@/modules/courses/types/courses.types";
+import { PaidCourseCheckout } from "@/modules/payments/components/PaidCourseCheckout";
+import { formatINR } from "@/modules/payments/lib/razorpay-checkout";
 
 interface CourseDetailViewProps {
   course: CourseDetailDTO;
+  studentId?: string;
   isAuthenticated: boolean;
   isEnrolled: boolean;
   isVerifiedStudent: boolean;
@@ -25,43 +28,14 @@ interface CourseDetailViewProps {
 
 export function CourseDetailView({
   course,
+  studentId,
   isAuthenticated,
   isEnrolled,
   isVerifiedStudent,
 }: CourseDetailViewProps) {
   const router = useRouter();
   const [error, setError] = React.useState<string | null>(null);
-  const [orderInfo, setOrderInfo] = React.useState<{
-    id: string;
-    gatewayOrderId: string | null;
-    amountPaise: number;
-  } | null>(null);
   const [loading, setLoading] = React.useState(false);
-
-  async function handlePaidOrder() {
-    setError(null);
-    setLoading(true);
-    try {
-      const idempotencyKey = crypto.randomUUID();
-      const res = await fetch("/api/v1/payments/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId: course.id, idempotencyKey }),
-      });
-      const payload = (await res.json()) as {
-        success: boolean;
-        data?: { id: string; gatewayOrderId: string | null; amountPaise: number };
-        error?: { message: string };
-      };
-      if (!res.ok || !payload.success || !payload.data) {
-        setError(payload.error?.message ?? "Unable to create payment order.");
-        return;
-      }
-      setOrderInfo(payload.data);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   async function handleFreeEnroll() {
     setError(null);
@@ -94,9 +68,7 @@ export function CourseDetailView({
           <div className="flex items-center gap-2">
             <Badge variant="secondary">{course.level}</Badge>
             <Badge variant={course.pricePaise === 0 ? "success" : "outline"}>
-              {course.pricePaise === 0
-                ? "Free Course"
-                : `₹${(course.pricePaise / 100).toFixed(0)}`}
+              {course.pricePaise === 0 ? "Free Course" : formatINR(course.pricePaise)}
             </Badge>
           </div>
           <h1 className="text-3xl font-bold text-slate-900">{course.title}</h1>
@@ -120,11 +92,14 @@ export function CourseDetailView({
               <Button variant="outline">Verify College to Enroll</Button>
             </Link>
           ) : course.pricePaise > 0 ? (
-            <Button onClick={handlePaidOrder} disabled={loading}>
-              {loading
-                ? "Creating Order..."
-                : `Enroll (₹${(course.pricePaise / 100).toFixed(0)})`}
-            </Button>
+            <PaidCourseCheckout
+              key={course.id}
+              studentId={studentId}
+              courseId={course.id}
+              courseTitle={course.title}
+              pricePaise={course.pricePaise}
+              onEnrolled={() => router.refresh()}
+            />
           ) : (
             <Button onClick={handleFreeEnroll} disabled={loading}>
               {loading ? "Enrolling..." : "Enroll Free"}
@@ -136,17 +111,6 @@ export function CourseDetailView({
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
-      {orderInfo && (
-        <Alert variant="success">
-          <AlertDescription>
-            Server-side Razorpay order created (Order:{" "}
-            <span className="font-mono">{orderInfo.gatewayOrderId ?? orderInfo.id}</span>,
-            Amount: ₹{(orderInfo.amountPaise / 100).toFixed(2)}). Enrollment activates
-            automatically once Razorpay webhook settlement is verified.
-          </AlertDescription>
         </Alert>
       )}
 

@@ -1,4 +1,5 @@
 import "server-only";
+import crypto from "node:crypto";
 import { ApiError } from "@/shared/lib/api-response";
 import { writeAuditLog } from "@/shared/lib/audit-logger";
 import { getEmailProvider } from "@/shared/lib/email/resend.adapter";
@@ -10,11 +11,17 @@ import {
 } from "@/modules/notifications/repositories/notifications.repository";
 import type { BroadcastAnnouncementInput } from "@/modules/notifications/schemas/notifications.schema";
 import type { NotificationType } from "@/modules/notifications/types/notifications.types";
+import {
+  emitAnnouncementBroadcastEvent,
+  emitAnnouncementTargetedEvent,
+  type BusinessEventProducerDeps,
+} from "@/modules/notifications/events";
 
 export interface NotificationsServiceDeps {
   repo: NotificationsRepository;
   emailProvider: EmailProvider;
   audit: typeof writeAuditLog;
+  notificationDeps?: BusinessEventProducerDeps;
 }
 
 const defaultDeps: NotificationsServiceDeps = {
@@ -31,6 +38,8 @@ export async function sendNotification(
     message: string;
     actionUrl?: string | null;
     sendEmail?: boolean;
+    emailHtml?: string;
+    emailText?: string;
   },
   deps: NotificationsServiceDeps = defaultDeps
 ) {
@@ -50,7 +59,8 @@ export async function sendNotification(
       await deps.emailProvider.sendEmail({
         to: email,
         subject: input.title,
-        text: input.message,
+        text: input.emailText ?? input.message,
+        ...(input.emailHtml ? { html: input.emailHtml } : {}),
       });
     }
   }
@@ -58,12 +68,44 @@ export async function sendNotification(
   return created[0] ?? null;
 }
 
+/**
+ * Non-blocking wrapper ensuring notification/email failures never roll back
+ * or break a committed business operation.
+ */
+export async function sendNotificationSafely(
+  input: Parameters<typeof sendNotification>[0],
+  deps: NotificationsServiceDeps = defaultDeps
+) {
+  try {
+    return await sendNotification(input, deps);
+  } catch (err) {
+    console.warn("[NOTIFICATION_DISPATCH_FAILED]", {
+      type: input.type,
+      recipientId: input.recipientId,
+      error: err instanceof Error ? err.message : "unknown",
+    });
+    return null;
+  }
+}
+
 export async function listMyNotifications(
   userId: string,
   unreadOnly = false,
+  options?: { limit?: number; offset?: number },
   deps: NotificationsServiceDeps = defaultDeps
 ) {
-  return deps.repo.listForUser(userId, unreadOnly);
+  return deps.repo.listForUser(userId, unreadOnly, options);
+}
+
+export async function getUnreadNotificationCount(
+  userId: string,
+  deps: NotificationsServiceDeps = defaultDeps
+): Promise<number> {
+  if (deps.repo.countUnreadForUser) {
+    return deps.repo.countUnreadForUser(userId);
+  }
+  const items = await deps.repo.listForUser(userId, true, { limit: 100, offset: 0 });
+  return items.length;
 }
 
 export async function markNotificationsRead(
@@ -113,23 +155,55 @@ export async function broadcastAnnouncement(
   }
 
   const recipientIds = await deps.repo.listActiveRecipientIds(scopedCollegeId);
-  await deps.repo.createNotifications(
-    recipientIds.map((recipientId) => ({
-      recipientId,
-      type: "system" as const,
-      title: input.title,
-      message: input.message,
-      actionUrl: input.actionUrl ?? null,
-    }))
-  );
+  const announcementId = `ann-${crypto
+    .createHash("sha256")
+    .update(
+      JSON.stringify([
+        actor.userId,
+        scopedCollegeId ?? "global",
+        input.title.trim(),
+        input.message.trim(),
+        input.actionUrl ?? "",
+      ])
+    )
+    .digest("hex")
+    .slice(0, 24)}`;
+
+  if (scopedCollegeId) {
+    await emitAnnouncementTargetedEvent(
+      {
+        announcementId,
+        collegeId: scopedCollegeId,
+        recipientIds,
+        title: input.title,
+        message: input.message,
+        actionUrl: input.actionUrl ?? "/dashboard/notifications",
+      },
+      deps.notificationDeps
+    );
+  } else {
+    await emitAnnouncementBroadcastEvent(
+      {
+        announcementId,
+        recipientIds,
+        title: input.title,
+        message: input.message,
+        actionUrl: input.actionUrl ?? "/dashboard/notifications",
+      },
+      deps.notificationDeps
+    );
+  }
 
   await deps.audit({
     actorId: actor.userId,
     actorRole: isPlatformAdmin ? "admin" : "college_admin",
-    action: "notifications.announcement.broadcast",
+    action: scopedCollegeId
+      ? "notifications.announcement.targeted"
+      : "notifications.announcement.broadcast",
     targetType: "notification",
     targetId: scopedCollegeId,
     metadata: {
+      announcementId,
       recipientCount: recipientIds.length,
       scopedCollegeId,
     },
@@ -137,5 +211,5 @@ export async function broadcastAnnouncement(
     userAgent: meta.userAgent,
   });
 
-  return { recipientCount: recipientIds.length };
+  return { recipientCount: recipientIds.length, announcementId };
 }

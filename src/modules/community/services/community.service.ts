@@ -5,6 +5,10 @@ import { getRateLimiter, type RateLimiter } from "@/shared/lib/rate-limit";
 import type { AuthenticatedContext, RequestMeta } from "@/modules/auth/types/auth.types";
 import { sendNotification } from "@/modules/notifications/services/notifications.service";
 import {
+  emitCourseAnnouncementEvent,
+  type BusinessEventProducerDeps,
+} from "@/modules/notifications/events";
+import {
   defaultCommunityRepository,
   type CommunityRepository,
 } from "@/modules/community/repositories/community.repository";
@@ -19,6 +23,7 @@ export interface CommunityServiceDeps {
   rateLimiter: RateLimiter;
   audit: typeof writeAuditLog;
   notify: typeof sendNotification;
+  notificationDeps?: BusinessEventProducerDeps;
 }
 
 const defaultDeps: CommunityServiceDeps = {
@@ -85,6 +90,35 @@ export async function getPostWithReplies(
   return { ...post, replies };
 }
 
+async function assertAnnouncementPublishPermission(
+  actor: AuthenticatedContext,
+  courseId: string | null | undefined,
+  repo: CommunityRepository
+): Promise<void> {
+  if (isPlatformModerator(actor)) return;
+
+  if (!courseId) {
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "Only platform or super administrators can publish global announcements."
+    );
+  }
+
+  if (actor.activeRoles.includes("instructor")) {
+    const instructorId = await repo.getCourseInstructorId(courseId);
+    if (instructorId && instructorId === actor.userId) {
+      return;
+    }
+  }
+
+  throw new ApiError(
+    403,
+    "FORBIDDEN",
+    "Only the owning course instructor or platform administrator can publish course announcements."
+  );
+}
+
 export async function createPost(
   actor: AuthenticatedContext,
   input: CreatePostInput,
@@ -95,11 +129,39 @@ export async function createPost(
     throw new ApiError(429, "RATE_LIMITED", "Too many community posts. Slow down.");
   }
 
+  if (input.category === "course_qa" && !input.courseId) {
+    throw new ApiError(
+      400,
+      "VALIDATION_ERROR",
+      "A course must be selected for Course Q&A posts."
+    );
+  }
+
   if (input.courseId) {
     await assertCourseCommunityAccess(actor, input.courseId, deps.repo);
   }
 
-  return deps.repo.createPost(actor.userId, input);
+  if (input.category === "announcement") {
+    await assertAnnouncementPublishPermission(actor, input.courseId, deps.repo);
+  }
+
+  const created = await deps.repo.createPost(actor.userId, input);
+
+  if (created.category === "announcement" && created.courseId) {
+    await emitCourseAnnouncementEvent(
+      {
+        postId: created.id,
+        courseId: created.courseId,
+        authorId: actor.userId,
+        title: created.title,
+        message: created.body.slice(0, 200),
+        actionUrl: `/dashboard/community`,
+      },
+      deps.notificationDeps
+    );
+  }
+
+  return created;
 }
 
 export async function replyToPost(

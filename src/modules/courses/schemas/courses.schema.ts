@@ -64,7 +64,32 @@ export const createLessonSchema = z
     durationSeconds: z.coerce.number().int().min(0).default(0),
     sortOrder: z.coerce.number().int().min(1).default(1),
   })
-  .strict();
+  .strict()
+  .superRefine((val, ctx) => {
+    if (val.contentType === "video") {
+      const playbackId = val.muxPlaybackId?.trim() ?? "";
+      if (!playbackId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["muxPlaybackId"],
+          message: "Mux playback ID is required for video lessons.",
+        });
+        return;
+      }
+      if (
+        /^https?:\/\//i.test(playbackId) ||
+        playbackId.includes("?token=") ||
+        playbackId.includes(".m3u8")
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["muxPlaybackId"],
+          message:
+            "Enter the Mux playback ID only, not a URL or temporary signed token.",
+        });
+      }
+    }
+  });
 
 export type ListCoursesQuery = z.infer<typeof listCoursesQuerySchema>;
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;

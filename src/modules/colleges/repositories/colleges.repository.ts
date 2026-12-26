@@ -97,6 +97,17 @@ export interface CollegesRepository {
       rejectionReason?: string | null;
     }
   ): Promise<CollegeAdditionRequestDTO>;
+  approveAdditionRequestAtomic?(params: {
+    requestId: string;
+    reviewedBy: string;
+    isPartner: boolean;
+    emailDomain?: string | null;
+    reviewerNotes?: string | null;
+  }): Promise<
+    | { outcome: "approved"; request: CollegeAdditionRequestDTO; collegeId: string; reusedExisting: boolean }
+    | { outcome: "not_found" }
+    | { outcome: "already_processed"; currentStatus: string }
+  >;
   upsertApprovedStudents(
     collegeId: string,
     entries: ApprovedStudentRosterEntry[]
@@ -337,6 +348,46 @@ export class SupabaseCollegesRepository implements CollegesRepository {
     }
 
     return mapRequestRow(data as Record<string, unknown>);
+  }
+
+  async approveAdditionRequestAtomic(params: {
+    requestId: string;
+    reviewedBy: string;
+    isPartner: boolean;
+    emailDomain?: string | null;
+    reviewerNotes?: string | null;
+  }) {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin.rpc("approve_college_addition_request", {
+      p_request_id: params.requestId,
+      p_reviewed_by: params.reviewedBy,
+      p_is_partner: params.isPartner,
+      p_email_domain: params.emailDomain ?? null,
+      p_reviewer_notes: params.reviewerNotes ?? null,
+    });
+    if (error) {
+      throw new Error(`Atomic college approval failed: ${error.message}`);
+    }
+    const payload = data as Record<string, unknown> | null;
+    const outcome = payload?.outcome;
+    if (outcome === "not_found") {
+      return { outcome: "not_found" as const };
+    }
+    if (outcome === "already_processed") {
+      return {
+        outcome: "already_processed" as const,
+        currentStatus: String(payload?.currentStatus ?? "processed"),
+      };
+    }
+    if (outcome !== "approved" || !payload?.request) {
+      throw new Error("Unexpected response from atomic college approval RPC.");
+    }
+    return {
+      outcome: "approved" as const,
+      collegeId: String(payload.collegeId),
+      reusedExisting: Boolean(payload.reusedExisting),
+      request: mapRequestRow(payload.request as Record<string, unknown>),
+    };
   }
 
   async upsertApprovedStudents(

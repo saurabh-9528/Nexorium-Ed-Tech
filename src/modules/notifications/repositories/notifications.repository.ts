@@ -30,7 +30,12 @@ export interface NotificationsRepository {
     }[]
   ): Promise<NotificationDTO[]>;
   getRecipientEmail(userId: string): Promise<string | null>;
-  listForUser(userId: string, unreadOnly?: boolean): Promise<NotificationDTO[]>;
+  listForUser(
+    userId: string,
+    unreadOnly?: boolean,
+    options?: { limit?: number; offset?: number }
+  ): Promise<NotificationDTO[]>;
+  countUnreadForUser?(userId: string): Promise<number>;
   markReadForUser(
     userId: string,
     notificationIds?: string[],
@@ -83,9 +88,12 @@ export class SupabaseNotificationsRepository implements NotificationsRepository 
 
   async listForUser(
     userId: string,
-    unreadOnly = false
+    unreadOnly = false,
+    options?: { limit?: number; offset?: number }
   ): Promise<NotificationDTO[]> {
     const admin = getSupabaseAdminClient();
+    const limit = Math.max(1, Math.min(options?.limit ?? 50, 100));
+    const offset = Math.max(0, options?.offset ?? 0);
     let query = admin
       .from("notifications")
       .select("*")
@@ -97,12 +105,26 @@ export class SupabaseNotificationsRepository implements NotificationsRepository 
 
     const { data, error } = await query
       .order("created_at", { ascending: false })
-      .limit(50);
+      .range(offset, offset + limit - 1);
 
     if (error) {
       throw new Error(`Failed to list notifications: ${error.message}`);
     }
     return (data ?? []).map((r) => mapNotificationRow(r as Record<string, unknown>));
+  }
+
+  async countUnreadForUser(userId: string): Promise<number> {
+    const admin = getSupabaseAdminClient();
+    const { count, error } = await admin
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("recipient_id", userId)
+      .eq("is_read", false);
+
+    if (error) {
+      throw new Error(`Failed to count unread notifications: ${error.message}`);
+    }
+    return count ?? 0;
   }
 
   async markReadForUser(
@@ -133,20 +155,65 @@ export class SupabaseNotificationsRepository implements NotificationsRepository 
 
   async listActiveRecipientIds(collegeId?: string | null): Promise<string[]> {
     const admin = getSupabaseAdminClient();
+    const PAGE_SIZE = 1000;
+    const MAX_PAGES = 10;
+
     if (collegeId) {
-      const { data } = await admin
+      const { data: studentRows, error: studentError } = await admin
         .from("student_profiles")
         .select("user_id")
         .eq("college_id", collegeId);
-      return (data ?? []).map((r) => r.user_id as string);
+
+      if (studentError) {
+        throw new Error(`Failed to resolve college recipients: ${studentError.message}`);
+      }
+
+      const studentIds = (studentRows ?? [])
+        .map((r) => r.user_id as string)
+        .filter((id): id is string => typeof id === "string" && id.length > 0);
+      if (studentIds.length === 0) return [];
+
+      const activeIds: string[] = [];
+      for (let i = 0; i < studentIds.length; i += 200) {
+        const chunk = studentIds.slice(i, i + 200);
+        const { data: profiles, error: profileError } = await admin
+          .from("profiles")
+          .select("id")
+          .in("id", chunk)
+          .eq("is_active", true)
+          .eq("account_status", "active");
+        if (profileError) {
+          throw new Error(`Failed to filter active college recipients: ${profileError.message}`);
+        }
+        for (const p of profiles ?? []) {
+          activeIds.push(p.id as string);
+        }
+      }
+      return Array.from(new Set(activeIds));
     }
 
-    const { data } = await admin
-      .from("profiles")
-      .select("id")
-      .eq("is_active", true)
-      .limit(1000);
-    return (data ?? []).map((r) => r.id as string);
+    const recipients: string[] = [];
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+      const { data, error } = await admin
+        .from("profiles")
+        .select("id")
+        .eq("is_active", true)
+        .eq("account_status", "active")
+        .order("id", { ascending: true })
+        .range(from, to);
+
+      if (error) {
+        throw new Error(`Failed to resolve active platform recipients: ${error.message}`);
+      }
+      const rows = data ?? [];
+      for (const r of rows) {
+        recipients.push(r.id as string);
+      }
+      if (rows.length < PAGE_SIZE) break;
+    }
+    return Array.from(new Set(recipients));
   }
 }
 

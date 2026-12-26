@@ -63,7 +63,9 @@ export interface AssessmentsRepository {
     studentId: string;
     submissionText: string | null;
     fileStoragePath: string | null;
-  }): Promise<SubmissionDTO>;
+    submittedAt?: string;
+    existingSubmissionId?: string | null;
+  }): Promise<SubmissionDTO | null>;
   listSubmissionsForAssignment(assignmentId: string): Promise<SubmissionDTO[]>;
   gradeSubmission(
     submissionId: string,
@@ -72,13 +74,26 @@ export interface AssessmentsRepository {
       score: number | null;
       feedback: string;
       gradedBy: string;
+      expectedSubmittedAt?: string;
     }
-  ): Promise<SubmissionDTO>;
+  ): Promise<SubmissionDTO | null>;
   uploadSubmissionFile(
     storagePath: string,
     buffer: Buffer,
     contentType: string
   ): Promise<void>;
+  /** Best-effort cleanup of a newly uploaded temporary file from a failed attempt. */
+  deleteSubmissionFile?(storagePath: string): Promise<void>;
+  /** Batched lookup of a student's own submissions across assignments (avoids N+1). */
+  listStudentSubmissionsForAssignments?(
+    assignmentIds: string[],
+    studentId: string
+  ): Promise<SubmissionDTO[]>;
+  /** Generates a bounded temporary signed URL for a private submission file. */
+  createSubmissionFileSignedUrl?(
+    storagePath: string,
+    expiresInSeconds?: number
+  ): Promise<string | null>;
 }
 
 export class SupabaseAssessmentsRepository implements AssessmentsRepository {
@@ -190,28 +205,53 @@ export class SupabaseAssessmentsRepository implements AssessmentsRepository {
     studentId: string;
     submissionText: string | null;
     fileStoragePath: string | null;
-  }): Promise<SubmissionDTO> {
+    submittedAt?: string;
+    existingSubmissionId?: string | null;
+  }): Promise<SubmissionDTO | null> {
     const admin = getSupabaseAdminClient();
-    const { data, error } = await admin
-      .from("submissions")
-      .upsert(
-        {
-          assignment_id: params.assignmentId,
-          student_id: params.studentId,
+    const submittedAt = params.submittedAt ?? new Date().toISOString();
+
+    if (params.existingSubmissionId) {
+      // Atomic conditional update: never overwrite a concurrently finalized grade.
+      const { data, error } = await admin
+        .from("submissions")
+        .update({
           submission_text: params.submissionText,
           file_storage_path: params.fileStoragePath,
           status: "submitted",
-          submitted_at: new Date().toISOString(),
-        },
-        { onConflict: "assignment_id,student_id" }
-      )
+          submitted_at: submittedAt,
+        })
+        .eq("id", params.existingSubmissionId)
+        .neq("status", "graded")
+        .select("*")
+        .maybeSingle();
+
+      if (error) {
+        throw new Error(`Failed to save submission: ${error.message}`);
+      }
+      return data ? mapSubmissionRow(data as Record<string, unknown>) : null;
+    }
+
+    const { data, error } = await admin
+      .from("submissions")
+      .insert({
+        assignment_id: params.assignmentId,
+        student_id: params.studentId,
+        submission_text: params.submissionText,
+        file_storage_path: params.fileStoragePath,
+        status: "submitted",
+        submitted_at: submittedAt,
+      })
       .select("*")
       .single();
 
-    if (error || !data) {
-      throw new Error(`Failed to save submission: ${error?.message ?? "unknown"}`);
+    if (error) {
+      if (error.code === "23505") {
+        return null;
+      }
+      throw new Error(`Failed to save submission: ${error.message}`);
     }
-    return mapSubmissionRow(data as Record<string, unknown>);
+    return data ? mapSubmissionRow(data as Record<string, unknown>) : null;
   }
 
   async listSubmissionsForAssignment(assignmentId: string): Promise<SubmissionDTO[]> {
@@ -235,10 +275,13 @@ export class SupabaseAssessmentsRepository implements AssessmentsRepository {
       score: number | null;
       feedback: string;
       gradedBy: string;
+      expectedSubmittedAt?: string;
     }
-  ): Promise<SubmissionDTO> {
+  ): Promise<SubmissionDTO | null> {
     const admin = getSupabaseAdminClient();
-    const { data, error } = await admin
+    // Atomic conditional update: never overwrite a finalized grade or a newer
+    // student resubmission that arrived after the instructor opened the row.
+    let query = admin
       .from("submissions")
       .update({
         status: params.status,
@@ -248,13 +291,18 @@ export class SupabaseAssessmentsRepository implements AssessmentsRepository {
         graded_at: new Date().toISOString(),
       })
       .eq("id", submissionId)
-      .select("*")
-      .single();
+      .neq("status", "graded");
 
-    if (error || !data) {
-      throw new Error(`Failed to grade submission: ${error?.message ?? "unknown"}`);
+    if (params.expectedSubmittedAt) {
+      query = query.eq("submitted_at", params.expectedSubmittedAt);
     }
-    return mapSubmissionRow(data as Record<string, unknown>);
+
+    const { data, error } = await query.select("*").maybeSingle();
+
+    if (error) {
+      throw new Error(`Failed to grade submission: ${error.message}`);
+    }
+    return data ? mapSubmissionRow(data as Record<string, unknown>) : null;
   }
 
   async uploadSubmissionFile(
@@ -273,6 +321,44 @@ export class SupabaseAssessmentsRepository implements AssessmentsRepository {
     if (error) {
       throw new Error(`Submission file upload failed: ${error.message}`);
     }
+  }
+
+  async deleteSubmissionFile(storagePath: string): Promise<void> {
+    const admin = getSupabaseAdminClient();
+    await admin.storage.from(SUBMISSION_BUCKET).remove([storagePath]);
+  }
+
+  async listStudentSubmissionsForAssignments(
+    assignmentIds: string[],
+    studentId: string
+  ): Promise<SubmissionDTO[]> {
+    if (assignmentIds.length === 0) return [];
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("submissions")
+      .select("*")
+      .in("assignment_id", assignmentIds)
+      .eq("student_id", studentId);
+
+    if (error) {
+      throw new Error(`Failed to list student submissions: ${error.message}`);
+    }
+    return (data ?? []).map((r) => mapSubmissionRow(r as Record<string, unknown>));
+  }
+
+  async createSubmissionFileSignedUrl(
+    storagePath: string,
+    expiresInSeconds = 300
+  ): Promise<string | null> {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin.storage
+      .from(SUBMISSION_BUCKET)
+      .createSignedUrl(storagePath, expiresInSeconds);
+
+    if (error || !data?.signedUrl) {
+      return null;
+    }
+    return data.signedUrl;
   }
 }
 

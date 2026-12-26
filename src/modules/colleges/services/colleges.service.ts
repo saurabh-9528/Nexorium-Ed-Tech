@@ -16,10 +16,16 @@ import type {
   ApprovedStudentRosterEntry,
   CollegeRequestStatus,
 } from "@/modules/colleges/types/colleges.types";
+import {
+  emitCollegeRequestDecisionEvent,
+  emitCollegeRequestSubmittedEvent,
+  type BusinessEventProducerDeps,
+} from "@/modules/notifications/events";
 
 export interface CollegesServiceDeps {
   repo: CollegesRepository;
   audit: typeof writeAuditLog;
+  notificationDeps?: BusinessEventProducerDeps;
 }
 
 const defaultDeps: CollegesServiceDeps = {
@@ -87,6 +93,15 @@ export async function submitCollegeAdditionRequest(
     userAgent: meta.userAgent,
   });
 
+  await emitCollegeRequestSubmittedEvent(
+    {
+      requestId: created.id,
+      requesterUserId: userId,
+      proposedName: created.proposedName,
+    },
+    deps.notificationDeps
+  );
+
   return created;
 }
 
@@ -133,28 +148,52 @@ export async function reviewCollegeAdditionRequest(
     );
   }
 
+  let updated;
   let resolvedCollegeId: string | null = null;
-  if (input.decision === "approved") {
-    const newCollege = await deps.repo.createCollege({
-      name: req.proposedName,
-      universityName: req.universityName,
-      state: req.state,
-      district: req.district,
-      aisheCode: req.aisheCode,
-      isPartner: input.isPartner,
-      allowedEmailDomains: input.emailDomain ? [input.emailDomain] : [],
-    });
-    resolvedCollegeId = newCollege.id;
-  }
 
-  const updated = await deps.repo.updateAdditionRequestStatus(requestId, {
-    status: input.decision,
-    resolvedCollegeId,
-    reviewedBy: actor.userId,
-    reviewerNotes: input.reviewerNotes ?? null,
-    rejectionReason:
-      input.decision === "rejected" ? (input.reviewerNotes ?? "Rejected") : null,
-  });
+  if (input.decision === "approved" && deps.repo.approveAdditionRequestAtomic) {
+    const atomic = await deps.repo.approveAdditionRequestAtomic({
+      requestId,
+      reviewedBy: actor.userId,
+      isPartner: input.isPartner,
+      emailDomain: input.emailDomain ?? null,
+      reviewerNotes: input.reviewerNotes ?? null,
+    });
+    if (atomic.outcome === "not_found") {
+      throw new ApiError(404, "NOT_FOUND", "College addition request not found.");
+    }
+    if (atomic.outcome === "already_processed") {
+      throw new ApiError(
+        422,
+        "UNPROCESSABLE_ENTITY",
+        `Request has already been processed (${atomic.currentStatus}).`
+      );
+    }
+    updated = atomic.request;
+    resolvedCollegeId = atomic.collegeId;
+  } else {
+    if (input.decision === "approved") {
+      const newCollege = await deps.repo.createCollege({
+        name: req.proposedName,
+        universityName: req.universityName,
+        state: req.state,
+        district: req.district,
+        aisheCode: req.aisheCode,
+        isPartner: input.isPartner,
+        allowedEmailDomains: input.emailDomain ? [input.emailDomain] : [],
+      });
+      resolvedCollegeId = newCollege.id;
+    }
+
+    updated = await deps.repo.updateAdditionRequestStatus(requestId, {
+      status: input.decision,
+      resolvedCollegeId,
+      reviewedBy: actor.userId,
+      reviewerNotes: input.reviewerNotes ?? null,
+      rejectionReason:
+        input.decision === "rejected" ? (input.reviewerNotes ?? "Rejected") : null,
+    });
+  }
 
   await deps.audit({
     actorId: actor.userId,
@@ -171,6 +210,18 @@ export async function reviewCollegeAdditionRequest(
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
+
+  await emitCollegeRequestDecisionEvent(
+    {
+      requestId,
+      requesterUserId: req.requestedBy,
+      proposedName: req.proposedName,
+      decision: input.decision,
+      rejectionReason:
+        input.decision === "rejected" ? (input.reviewerNotes ?? "Rejected") : null,
+    },
+    deps.notificationDeps
+  );
 
   return updated;
 }

@@ -11,22 +11,50 @@ import {
 import { CertificateShareActions } from "@/modules/certificates/components/CertificateShareActions";
 import type { PublicCertificateVerificationDTO } from "@/modules/certificates/types/certificates.types";
 
+export type CertificateVerifyErrorState =
+  | "not_found"
+  | "rate_limited"
+  | "service_unavailable";
+
 export function PublicCertificateVerifyView({
   record,
+  errorState,
 }: {
   record: PublicCertificateVerificationDTO | null;
+  errorState?: CertificateVerifyErrorState;
 }) {
   if (!record) {
+    const resolvedError = errorState ?? "not_found";
+    const copy =
+      resolvedError === "rate_limited"
+        ? {
+            title: "Too Many Verification Requests",
+            description:
+              "We are receiving too many verification checks right now. Please wait a moment and try again.",
+          }
+        : resolvedError === "service_unavailable"
+          ? {
+              title: "Verification Temporarily Unavailable",
+              description:
+                "We could not confirm this certificate due to a temporary service issue. This does not mean the certificate is invalid. Please try again shortly.",
+            }
+          : {
+              title: "Certificate Not Found",
+              description:
+                "No certificate matches this verification code. Check the link and try again.",
+            };
+
     return (
       <div className="mx-auto max-w-xl px-6 py-16">
-        <Alert variant="destructive">
+        <Alert
+          variant={resolvedError === "not_found" ? "destructive" : "default"}
+          data-testid={`certificate-error-${resolvedError}`}
+        >
           <div className="flex items-start gap-2">
             <ShieldAlert className="mt-0.5 h-5 w-5" />
             <div>
-              <AlertTitle>Certificate Not Found</AlertTitle>
-              <AlertDescription>
-                No certificate matches this verification code. Check the link and try again.
-              </AlertDescription>
+              <AlertTitle>{copy.title}</AlertTitle>
+              <AlertDescription>{copy.description}</AlertDescription>
             </div>
           </div>
         </Alert>

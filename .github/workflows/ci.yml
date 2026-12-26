@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, feat/nexorium-platform-v1]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-build:
+    name: Typecheck, Lint, Unit Tests & Build
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run typecheck
+
+  postgres-integration:
+    name: PostgreSQL 16 Migration & DB Suites
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: nexorium_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      NEXORIUM_PSQL_PATH: psql
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Bootstrap and apply all 16 migrations (main test DB)
+        run: |
+          psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_ci_test" -f tests/db/bug017-bootstrap.sql
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_ci_test" -f "$f"
+          done
+      - name: Run regular DB-backed Vitest suites
+        env:
+          NEXORIUM_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/nexorium_ci_test
+        run: |
+          npx vitest run --no-file-parallelism \
+            src/modules/payments/__tests__/payments.settlement.db.test.ts \
+            src/modules/payments/__tests__/payments.order-coordination.db.test.ts \
+            src/modules/payments/__tests__/payments.order-coordination.e2e-db.test.ts \
+            src/modules/assessments/__tests__/assessments.db.test.ts \
+            src/modules/courses/__tests__/courses.db.test.ts \
+            src/modules/enrollments/__tests__/lesson-progress.db.test.ts \
+            src/modules/notifications/__tests__/notification-outbox.db.test.ts \
+            src/modules/colleges/__tests__/college-approval.db.test.ts
+      - name: Run isolated notification worker DB suite
+        run: |
+          createdb -h 127.0.0.1 -U postgres nexorium_worker_test
+          psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_worker_test" -f tests/db/bug017-bootstrap.sql
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_worker_test" -f "$f"
+          done
+          NEXORIUM_TEST_DATABASE_URL="postgresql://postgres@127.0.0.1:5432/nexorium_worker_test" \
+          NEXORIUM_ISOLATED_OUTBOX=1 \
+            npx vitest run src/modules/notifications/__tests__/notification-worker.db.test.ts
+      - name: Run isolated business events DB suite
+        run: |
+          createdb -h 127.0.0.1 -U postgres nexorium_events_test
+          psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_events_test" -f tests/db/bug017-bootstrap.sql
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_events_test" -f "$f"
+          done
+          NEXORIUM_TEST_DATABASE_URL="postgresql://postgres@127.0.0.1:5432/nexorium_events_test" \
+          NEXORIUM_EVENT_INTEGRATION=1 \
+            npx vitest run src/modules/notifications/__tests__/business-events.db.test.ts
+
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    needs: quality-and-build
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e -- --workers=2
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-failure-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

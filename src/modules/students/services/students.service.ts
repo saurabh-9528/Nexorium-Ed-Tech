@@ -23,6 +23,11 @@ import type {
   VerificationMethod,
   VerificationStatus,
 } from "@/modules/students/types/students.types";
+import {
+  emitStudentVerificationDecisionEvent,
+  emitStudentVerificationSubmittedEvent,
+  type BusinessEventProducerDeps,
+} from "@/modules/notifications/events";
 
 export const MAX_RESUBMISSIONS = 3;
 
@@ -31,6 +36,7 @@ export interface StudentsServiceDeps {
   collegesRepo: CollegesRepository;
   rateLimiter: RateLimiter;
   audit: typeof writeAuditLog;
+  notificationDeps?: BusinessEventProducerDeps;
 }
 
 const defaultDeps: StudentsServiceDeps = {
@@ -168,6 +174,22 @@ export async function saveStudentAcademics(
     userAgent: meta.userAgent,
   });
 
+  if (
+    verificationStatus === "pending_review" &&
+    existing?.verificationStatus !== "pending_review"
+  ) {
+    await emitStudentVerificationSubmittedEvent(
+      {
+        studentProfileId: saved.id,
+        studentUserId: userId,
+        collegeId: saved.collegeId,
+        resubmissionCount: saved.resubmissionCount,
+        kind: "initial",
+      },
+      deps.notificationDeps
+    );
+  }
+
   return saved;
 }
 
@@ -229,6 +251,19 @@ export async function uploadStudentVerificationDoc(
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
+
+  if (profile.verificationStatus !== "pending_review") {
+    await emitStudentVerificationSubmittedEvent(
+      {
+        studentProfileId: updated.id,
+        studentUserId: userId,
+        collegeId: updated.collegeId,
+        resubmissionCount: updated.resubmissionCount,
+        kind: "document",
+      },
+      deps.notificationDeps
+    );
+  }
 
   return updated;
 }
@@ -305,6 +340,19 @@ export async function resubmitStudentVerification(
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
+
+  if (updated.verificationStatus === "pending_review") {
+    await emitStudentVerificationSubmittedEvent(
+      {
+        studentProfileId: updated.id,
+        studentUserId: userId,
+        collegeId: updated.collegeId,
+        resubmissionCount: nextCount,
+        kind: "resubmission",
+      },
+      deps.notificationDeps
+    );
+  }
 
   return updated;
 }
@@ -403,6 +451,20 @@ export async function reviewStudentVerification(
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
+
+  if (student.verificationStatus !== input.decision) {
+    await emitStudentVerificationDecisionEvent(
+      {
+        studentProfileId: updated.id,
+        studentUserId: targetStudentUserId,
+        decision: input.decision,
+        resubmissionCount: updated.resubmissionCount,
+        rejectionReason:
+          input.decision === "rejected" ? (input.rejectionReason ?? "Rejected") : null,
+      },
+      deps.notificationDeps
+    );
+  }
 
   return updated;
 }

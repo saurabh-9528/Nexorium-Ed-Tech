@@ -121,7 +121,11 @@ test.describe("Nexorium Ed Tech — E2E Public, SEO & Auth Security Smoke Suite"
   }) => {
     const res = await page.goto("/verify/non-existent-code-999999");
     expect(res?.status()).toBe(200);
-    await expect(page.getByText("Certificate Not Found")).toBeVisible();
+    // Shows "Certificate Not Found" when DB confirms missing code, or
+    // "Verification Temporarily Unavailable" when DB is unconfigured/unreachable (BUG-019).
+    await expect(
+      page.getByText(/Certificate Not Found|Verification Temporarily Unavailable/)
+    ).toBeVisible();
 
     const robotsMeta = await page
       .locator('meta[name="robots"]')

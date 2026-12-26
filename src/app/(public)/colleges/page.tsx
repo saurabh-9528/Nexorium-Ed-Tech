@@ -16,13 +16,23 @@ export const metadata = buildPageMetadata({
 
 export default async function PublicCollegesPage() {
   let items: Awaited<ReturnType<typeof searchColleges>>["items"] = [];
+  let total = 0;
+  let loadError = false;
+  const pageSize = 24;
+
   try {
     if (isSupabaseConfigured()) {
-      const res = await searchColleges({ page: 1, limit: 30 });
+      const res = await searchColleges({ page: 1, limit: pageSize });
       items = res.items;
+      total = res.total;
+    } else {
+      loadError = true;
     }
-  } catch {
+  } catch (err) {
+    console.error("[PUBLIC_COLLEGES_LOAD_FAILED]", err);
     items = [];
+    total = 0;
+    loadError = true;
   }
 
   return (
@@ -33,7 +43,12 @@ export default async function PublicCollegesPage() {
           { name: "Colleges", path: "/colleges" },
         ])}
       />
-      <PublicCollegesDirectory initialColleges={items} />
+      <PublicCollegesDirectory
+        initialColleges={items}
+        initialTotal={total}
+        pageSize={pageSize}
+        initialLoadError={loadError}
+      />
     </>
   );
 }

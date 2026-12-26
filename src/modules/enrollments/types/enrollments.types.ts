@@ -15,3 +15,12 @@ export interface EnrollmentWithCourseDTO extends EnrollmentDTO {
   courseSlug: string;
   courseLevel: string;
 }
+
+export interface LessonPlaybackProgressDTO {
+  lessonId: string;
+  enrollmentId: string;
+  lastPositionSeconds: number;
+  isCompleted: boolean;
+  completedAt: string | null;
+  updatedAt: string;
+}

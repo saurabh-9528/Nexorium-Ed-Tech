@@ -10,10 +10,18 @@ import type {
   CreateMilestoneInput,
   CreateProjectInput,
 } from "@/modules/projects/schemas/projects.schema";
+import {
+  emitProjectMemberJoinedEvent,
+  emitProjectMilestoneCreatedEvent,
+  emitProjectMilestoneReviewedEvent,
+  emitProjectMilestoneSubmittedEvent,
+  type BusinessEventProducerDeps,
+} from "@/modules/notifications/events";
 
 export interface ProjectsServiceDeps {
   repo: ProjectsRepository;
   audit: typeof writeAuditLog;
+  notificationDeps?: BusinessEventProducerDeps;
 }
 
 const defaultDeps: ProjectsServiceDeps = {
@@ -93,6 +101,23 @@ export async function joinProjectTeam(
     throw new ApiError(404, "NOT_FOUND", "Project not found or archived.");
   }
 
+  if (project.status !== "open") {
+    throw new ApiError(
+      422,
+      "UNPROCESSABLE_ENTITY",
+      "This project is no longer open for new team members."
+    );
+  }
+
+  const verificationStatus = await deps.repo.getStudentVerificationStatus(actor.userId);
+  if (verificationStatus !== "verified") {
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "Verified student status is required to join a project team."
+    );
+  }
+
   const members = await deps.repo.listProjectMembers(projectId);
   if (members.some((m) => m.studentId === actor.userId)) {
     throw new ApiError(409, "CONFLICT", "You are already a member of this project.");
@@ -124,7 +149,49 @@ export async function joinProjectTeam(
     userAgent: meta.userAgent,
   });
 
+  await emitProjectMemberJoinedEvent(
+    {
+      memberRowId: added.id,
+      projectId,
+      projectTitle: project.title,
+      studentId: actor.userId,
+      mentorId: project.mentorId,
+    },
+    deps.notificationDeps
+  );
+
   return added;
+}
+
+async function canManageProject(
+  actor: AuthenticatedContext,
+  project: { mentorId: string | null; createdBy: string; courseId: string | null },
+  repo: ProjectsRepository
+): Promise<boolean> {
+  if (
+    actor.activeRoles.includes("platform_admin") ||
+    actor.activeRoles.includes("super_admin")
+  ) {
+    return true;
+  }
+  if (project.mentorId === actor.userId && actor.activeRoles.includes("mentor")) {
+    return true;
+  }
+  if (actor.activeRoles.includes("instructor")) {
+    if (project.createdBy === actor.userId) {
+      return true;
+    }
+    if (project.courseId && repo.getCourseInstructorId) {
+      const courseInstructorId = await repo.getCourseInstructorId(project.courseId);
+      if (courseInstructorId && courseInstructorId === actor.userId) {
+        return true;
+      }
+    }
+  }
+  if (actor.activeRoles.includes("mentor") && project.createdBy === actor.userId) {
+    return true;
+  }
+  return false;
 }
 
 export async function createMilestone(
@@ -138,18 +205,25 @@ export async function createMilestone(
     throw new ApiError(404, "NOT_FOUND", "Project not found.");
   }
 
-  const isAdminOrStaff =
-    actor.activeRoles.includes("platform_admin") ||
-    actor.activeRoles.includes("super_admin") ||
-    actor.activeRoles.includes("instructor") ||
-    project.mentorId === actor.userId ||
-    project.createdBy === actor.userId;
-
-  if (!isAdminOrStaff) {
-    throw new ApiError(403, "FORBIDDEN", "Not authorized to add milestones.");
+  const authorized = await canManageProject(actor, project, deps.repo);
+  if (!authorized) {
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "Only the assigned mentor, owning course instructor, or admin can add milestones."
+    );
   }
 
-  return deps.repo.createMilestone(projectId, input);
+  const created = await deps.repo.createMilestone(projectId, input);
+  await emitProjectMilestoneCreatedEvent(
+    {
+      milestoneId: created.id,
+      projectId,
+      milestoneTitle: created.title,
+    },
+    deps.notificationDeps
+  );
+  return created;
 }
 
 export async function submitMilestoneWork(
@@ -163,6 +237,11 @@ export async function submitMilestoneWork(
     throw new ApiError(404, "NOT_FOUND", "Milestone not found.");
   }
 
+  const project = await deps.repo.getProjectById(milestone.projectId);
+  if (!project || project.status === "archived") {
+    throw new ApiError(404, "NOT_FOUND", "Project not found or archived.");
+  }
+
   const members = await deps.repo.listProjectMembers(milestone.projectId);
   if (!members.some((m) => m.studentId === actor.userId)) {
     throw new ApiError(
@@ -172,7 +251,21 @@ export async function submitMilestoneWork(
     );
   }
 
-  return deps.repo.submitMilestoneUrl(milestoneId, submissionUrl);
+  const updated = await deps.repo.submitMilestoneUrl(milestoneId, submissionUrl);
+  const reviewerId =
+    project.mentorId ??
+    (project.createdBy !== actor.userId ? project.createdBy : null);
+  await emitProjectMilestoneSubmittedEvent(
+    {
+      milestoneId: updated.id,
+      projectId: updated.projectId,
+      milestoneTitle: updated.title,
+      recipientReviewerId: reviewerId,
+      submittedVersion: updated.updatedAt.replace(/[^a-zA-Z0-9_.-]/g, "-"),
+    },
+    deps.notificationDeps
+  );
+  return updated;
 }
 
 export async function reviewMilestone(
@@ -193,18 +286,12 @@ export async function reviewMilestone(
     throw new ApiError(404, "NOT_FOUND", "Project not found.");
   }
 
-  const isAdmin =
-    actor.activeRoles.includes("platform_admin") ||
-    actor.activeRoles.includes("super_admin");
-  const isAssignedMentor =
-    actor.activeRoles.includes("mentor") && project.mentorId === actor.userId;
-  const isInstructor = actor.activeRoles.includes("instructor");
-
-  if (!isAdmin && !isAssignedMentor && !isInstructor) {
+  const authorized = await canManageProject(actor, project, deps.repo);
+  if (!authorized) {
     throw new ApiError(
       403,
       "FORBIDDEN",
-      "Only the assigned mentor, instructor, or admin can review milestones."
+      "Only the assigned mentor, owning course instructor, or admin can review milestones."
     );
   }
 
@@ -224,6 +311,17 @@ export async function reviewMilestone(
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
+
+  await emitProjectMilestoneReviewedEvent(
+    {
+      milestoneId: updated.id,
+      projectId: project.id,
+      milestoneTitle: updated.title,
+      decision,
+      reviewVersion: updated.updatedAt.replace(/[^a-zA-Z0-9_.-]/g, "-"),
+    },
+    deps.notificationDeps
+  );
 
   return updated;
 }

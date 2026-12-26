@@ -5,7 +5,7 @@ export const createAssignmentSchema = z
     moduleId: z.string().uuid().nullable().optional(),
     title: z.string().trim().min(3).max(200),
     instructions: z.string().trim().min(5).max(10000),
-    dueAt: z.string().datetime().nullable().optional(),
+    dueAt: z.string().datetime({ offset: true }).nullable().optional(),
     maxScore: z.coerce.number().int().min(1).max(1000).default(100),
     allowFileUpload: z.boolean().default(true),
   })
@@ -22,6 +22,8 @@ export const gradeSubmissionSchema = z
     status: z.enum(["graded", "resubmission_requested"]),
     score: z.coerce.number().int().min(0).nullable().optional(),
     feedback: z.string().trim().min(2).max(5000),
+    /** Optional optimistic concurrency token (last viewed submission.submittedAt). */
+    expectedSubmittedAt: z.string().datetime({ offset: true }).optional(),
   })
   .strict()
   .superRefine((val, ctx) => {

@@ -33,7 +33,7 @@ describe("api-response: formatSafeError", () => {
     expect(formatted.status).toBe(400);
     expect(formatted.body.error.code).toBe("VALIDATION_ERROR");
     expect(formatted.body.error.details).toEqual([
-      { path: "email", message: "Invalid email" },
+      { path: "email", message: "Invalid email address" },
     ]);
   });
 

@@ -60,6 +60,7 @@ function mapMilestoneRow(row: Record<string, unknown>): ProjectMilestoneDTO {
 export interface ProjectsRepository {
   listProjectsWithDetails(): Promise<ProjectWithDetailsDTO[]>;
   getProjectById(projectId: string): Promise<ProjectDTO | null>;
+  getCourseInstructorId?(courseId: string): Promise<string | null>;
   getStudentVerificationStatus(studentId: string): Promise<string | null>;
   createProject(createdBy: string, input: CreateProjectInput): Promise<ProjectDTO>;
   listProjectMembers(projectId: string): Promise<ProjectMemberDTO[]>;
@@ -103,10 +104,18 @@ export class SupabaseProjectsRepository implements ProjectsRepository {
     const projectIds = (projects ?? []).map((p) => p.id as string);
     if (projectIds.length === 0) return [];
 
-    const [{ data: members }, { data: milestones }] = await Promise.all([
-      admin.from("project_members").select("*").in("project_id", projectIds),
-      admin.from("project_milestones").select("*").in("project_id", projectIds),
-    ]);
+    const [{ data: members, error: membersError }, { data: milestones, error: milestonesError }] =
+      await Promise.all([
+        admin.from("project_members").select("*").in("project_id", projectIds),
+        admin.from("project_milestones").select("*").in("project_id", projectIds),
+      ]);
+
+    if (membersError) {
+      throw new Error(`Failed to load project members: ${membersError.message}`);
+    }
+    if (milestonesError) {
+      throw new Error(`Failed to load project milestones: ${milestonesError.message}`);
+    }
 
     const mappedMembers = (members ?? []).map((m) =>
       mapMemberRow(m as Record<string, unknown>)
@@ -127,23 +136,43 @@ export class SupabaseProjectsRepository implements ProjectsRepository {
 
   async getProjectById(projectId: string): Promise<ProjectDTO | null> {
     const admin = getSupabaseAdminClient();
-    const { data } = await admin
+    const { data, error } = await admin
       .from("projects")
       .select("*")
       .eq("id", projectId)
       .maybeSingle();
 
+    if (error) {
+      throw new Error(`Failed to load project: ${error.message}`);
+    }
     return data ? mapProjectRow(data as Record<string, unknown>) : null;
+  }
+
+  async getCourseInstructorId(courseId: string): Promise<string | null> {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("courses")
+      .select("instructor_id")
+      .eq("id", courseId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Failed to load course instructor: ${error.message}`);
+    }
+    return (data?.instructor_id as string | undefined) ?? null;
   }
 
   async getStudentVerificationStatus(studentId: string): Promise<string | null> {
     const admin = getSupabaseAdminClient();
-    const { data } = await admin
+    const { data, error } = await admin
       .from("student_profiles")
       .select("verification_status")
       .eq("user_id", studentId)
       .maybeSingle();
 
+    if (error) {
+      throw new Error(`Failed to check student verification status: ${error.message}`);
+    }
     return (data?.verification_status as string | undefined) ?? null;
   }
 

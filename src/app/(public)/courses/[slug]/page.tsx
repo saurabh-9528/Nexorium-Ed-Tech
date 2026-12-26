@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ApiError } from "@/shared/lib/api-response";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { JsonLd } from "@/shared/components/seo/JsonLd";
 import {
   buildBreadcrumbSchema,
@@ -56,8 +58,21 @@ export default async function PublicCourseDetailPage({
   let course;
   try {
     course = await getCourseDetailBySlug(slug, viewer);
-  } catch {
-    notFound();
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 404) {
+      notFound();
+    }
+    console.error("[PUBLIC_COURSE_DETAIL_LOAD_FAILED]", { slug, err });
+    return (
+      <div className="mx-auto max-w-2xl px-6 py-16">
+        <Alert variant="destructive" data-testid="course-detail-unavailable">
+          <AlertTitle>Course Temporarily Unavailable</AlertTitle>
+          <AlertDescription>
+            We could not load this course due to a temporary service issue. Please try again shortly.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
   }
 
   let isEnrolled = false;
@@ -84,6 +99,7 @@ export default async function PublicCourseDetailPage({
       />
       <CourseDetailView
         course={course}
+        studentId={viewer?.userId}
         isAuthenticated={Boolean(viewer)}
         isEnrolled={isEnrolled}
         isVerifiedStudent={isVerifiedStudent}

@@ -1,0 +1,61 @@
+TestID,Scenario,EvidenceType,Status,Notes
+TC-001,hls.js dynamic import initialization,Playwright E2E,PASS,adaptive-hls-player.spec.ts (hls.js@1.7.5)
+TC-002,Native HLS capability fallback (Safari/iOS),Source Inspection,SOURCE INSPECTION ONLY,canPlayType('application/vnd.apple.mpegurl')
+TC-003,Actual master.m3u8 playlist loading,Playwright E2E,PASS,requestedPaths contains master.m3u8
+TC-004,Actual MPEG-TS segment loading,Playwright E2E,PASS,requestedPaths contains .ts segments
+TC-005,Actual H.264/AAC HLS playback,Playwright E2E,PASS,Decoded FFmpeg testsrc2 video frame in screenshot
+TC-006,Playback time advancement,Playwright E2E,PASS,currentTime > 0.3 verified
+TC-007,Pause and resume,Playwright E2E,PASS,video.paused verified true on pause
+TC-008,Seek forward to 12s,Playwright E2E,PASS,currentTime >= 11.5 verified
+TC-009,Seek backward,Source Inspection,SOURCE INSPECTION ONLY,handleSeek clamps [0,duration]
+TC-010,Playback speed selector (0.5x-2x),Playwright E2E,PASS,1x speed selector visible & functional
+TC-011,Volume slider,Playwright E2E,PASS,volume slider rendered on desktop
+TC-012,Mute and unmute toggle,Playwright E2E,PASS,Clicked before playback start
+TC-013,Automatic ABR quality default,Playwright E2E,PASS,Auto (720p) active on load
+TC-014,Available variant enumeration (360p & 720p),Playwright E2E,PASS,Dynamic from hls.levels
+TC-015,Manual 360p selection,Playwright E2E,PASS,Selected via video-quality-select
+TC-016,Manual 720p selection,Playwright E2E,PASS,Selected via video-quality-select
+TC-017,Return to Auto quality (-1),Playwright E2E,PASS,Selected -1 via video-quality-select
+TC-018,Quality switch preserves position,Source Inspection,SOURCE INSPECTION ONLY,hls.currentLevel change without reload
+TC-019,Loading indicator,Playwright E2E,PASS,protected-video.spec.ts
+TC-020,Buffering indicator,Source Inspection,SOURCE INSPECTION ONLY,onWaiting/onPlaying overlay
+TC-021,Manifest unavailable error handling,Playwright E2E,PASS,protected-video.spec.ts
+TC-022,Temporary segment failure recovery,Source Inspection,SOURCE INSPECTION ONLY,hls.startLoad() bounded retry (max 2)
+TC-023,Bounded network recovery,Source Inspection,SOURCE INSPECTION ONLY,MAX_HLS_AUTO_RETRIES=2
+TC-024,Manual retry button,Playwright E2E,PASS,protected-video.spec.ts
+TC-025,Protected playback authorization (BUG-016),Unit/E2E,PASS,protected-video-playback.test.ts
+TC-026,Missing signing config fails closed (503),Unit/E2E,PASS,protected-video.spec.ts
+TC-027,Authorization renewal,Playwright E2E,PASS,protected-video.spec.ts
+TC-028,Expired authorization detection,Playwright E2E,PASS,protected-video.spec.ts
+TC-029,Enrollment revoked (403) handling,Playwright E2E,PASS,protected-video.spec.ts
+TC-030,Playback position preservation on renewal,Source Inspection,SOURCE INSPECTION ONLY,persistPosition before destroyHls/reload
+TC-031,Progress retrieval (GET /progress),Real PG + Unit,PASS,lesson-progress.db.test.ts
+TC-032,Progress persistence (PUT /progress),Real PG + Unit,PASS,lesson-progress.db.test.ts
+TC-033,Browser refresh resume,Source Inspection,SOURCE INSPECTION ONLY,Loads server progress on mount
+TC-034,Separate-session resume,Real PG,PASS,lesson-progress.db.test.ts
+TC-035,Cross-device resume simulation,Real PG,PASS,lesson-progress.db.test.ts
+TC-036,Concurrent progress updates,Source Inspection,SOURCE INSPECTION ONLY,ON CONFLICT / update existing row
+TC-037,Independent student progress,Real PG,PASS,lesson-progress.db.test.ts (scoped by enrollment_id)
+TC-038,Independent lesson progress,Real PG,PASS,lesson-progress.db.test.ts
+TC-039,Existing completion preservation,Real PG,PASS,is_completed & completed_at preserved
+TC-040,No automatic certificate issuance,Real PG,PASS,Save never marks complete
+TC-041,English captions track activation,Playwright E2E,PASS,textTrack[en].mode === 'showing'
+TC-042,Hindi captions track activation & UTF-8 render,Playwright E2E,PASS,textTrack[hi].mode === 'showing' + visually inspected
+TC-043,Captions disabled (off),Playwright E2E,PASS,Selected 'off'
+TC-044,Missing captions selector hidden,Source Inspection,SOURCE INSPECTION ONLY,captionTracks.length > 0 guard
+TC-045,Poster fallback,Source Inspection,SOURCE INSPECTION ONLY,poster={posterUrl ?? undefined}
+TC-046,Keyboard navigation,Source Inspection,SOURCE INSPECTION ONLY,Space/k/arrows/m/f shortcuts ignoring inputs
+TC-047,Fullscreen toggle,Playwright E2E,PASS,video-fullscreen-toggle visible
+TC-048,Picture-in-Picture toggle (conditional),Playwright E2E,PASS,Rendered when pictureInPictureEnabled
+TC-049,Lesson switching,Playwright E2E,PASS,video-learning-player.spec.ts
+TC-050,Rapid lesson switching cleanup,Source Inspection,SOURCE INSPECTION ONLY,cancelled flag + destroyHls()
+TC-051,Unmount cleanup,Source Inspection,SOURCE INSPECTION ONLY,useEffect cleanup pauses + destroys HLS
+TC-052,Stale fetch response handling,Source Inspection,SOURCE INSPECTION ONLY,AbortController per request
+TC-053,Account switching safety,Source Inspection,SOURCE INSPECTION ONLY,Server progress authoritative by auth userId
+TC-054,Offline progress fallback,Source Inspection,SOURCE INSPECTION ONLY,sessionStorage numeric fallback
+TC-055,Article lesson rendering,Playwright E2E,PASS,video-learning-player.spec.ts
+TC-056,Assignment accessibility regression,Playwright E2E,PASS,assignment-deadline + student-grades-feedback specs
+TC-057,Curriculum navigation,Playwright E2E,PASS,video-learning-player.spec.ts
+TC-058,Mobile responsiveness (360px),Playwright E2E,PASS,hls-360-captions-hi.png visually inspected
+TC-059,Desktop responsiveness (1440px),Playwright E2E,PASS,hls-1440-captions-hi.png visually inspected
+TC-060,Complete synthetic HLS learning journey,Playwright E2E,PASS,Full load -> quality -> captions -> seek -> pause

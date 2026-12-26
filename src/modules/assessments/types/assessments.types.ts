@@ -30,3 +30,51 @@ export interface SubmissionDTO {
   submittedAt: string;
   gradedAt: string | null;
 }
+
+/**
+ * Student-safe submission view returned by GET /api/v1/assessments/[assignmentId]/submission/me
+ * and hydrated into My Learning. Excludes internal storage paths and grader PII.
+ */
+export interface StudentSubmissionViewDTO {
+  id: string;
+  assignmentId: string;
+  assignmentTitle: string;
+  assignmentInstructions: string;
+  dueAt: string | null;
+  maxScore: number;
+  status: SubmissionStatus;
+  submissionText: string | null;
+  hasFile: boolean;
+  submittedFileName: string | null;
+  score: number | null;
+  percentage: number | null;
+  feedback: string | null;
+  submittedAt: string;
+  gradedAt: string | null;
+  canResubmit: boolean;
+}
+
+export interface StudentAssignmentSubmissionResponse {
+  assignmentId: string;
+  assignmentTitle: string;
+  assignmentInstructions: string;
+  dueAt: string | null;
+  maxScore: number;
+  allowFileUpload: boolean;
+  submission: StudentSubmissionViewDTO | null;
+  canSubmit: boolean;
+}
+
+export interface SubmissionFileAccessDTO {
+  assignmentId: string;
+  fileName: string;
+  url: string;
+  expiresAt: string;
+}
+
+export interface SubmissionCountsDTO {
+  total: number;
+  pending: number;
+  graded: number;
+  resubmissionRequested: number;
+}

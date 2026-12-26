@@ -1,0 +1,17 @@
+Suite,File,TestCount,Status,ExitCode,DurationOrNotes
+Regular,src/modules/payments/__tests__/payments.service.test.ts,17,PASS,0,BUG-017 webhook and reconciliation service tests
+Regular,src/modules/payments/__tests__/payments.checkout.service.test.ts,21,PASS,0,BUG-001 order session/verify/status service tests
+Regular,src/modules/payments/__tests__/razorpay-checkout.test.ts,30,PASS,0,BUG-001 script loader and CheckoutController tests
+Regular,src/modules/payments/__tests__/payments.order-coordination.service.test.ts,6,PASS,0,BUG-007 two-phase coordination unit tests
+Regular,src/modules/courses/__tests__/course-detail-checkout-ui.test.tsx,5,PASS,0,Paid/free/auth/enrollment UI gates
+Regular,src/modules/courses/__tests__/protected-video-playback.test.ts,12,PASS,0,BUG-016 playback auth and config isolation
+Regular,src/shared/lib/video/__tests__/mux.adapter.test.ts,7,PASS,0,BUG-016 fail-closed RS256 signing & public preview
+Regular,src/tests/security/rbac-and-isolation.test.ts,6,PASS,0,RBAC and cross-tenant isolation
+Regular,Remaining 25 domain/shared unit test files,80,PASS,0,Auth/LMS/SEO/env/audit/admin/etc.
+DB-Backed,src/modules/payments/__tests__/payments.settlement.db.test.ts,27,PASS,0,PostgreSQL 16 atomic settlement and reconciliation
+DB-Backed,src/modules/payments/__tests__/payments.order-coordination.db.test.ts,9,PASS,0,PostgreSQL 16 reservation/index/concurrency matrix
+DB-Backed,src/modules/payments/__tests__/payments.order-coordination.e2e-db.test.ts,4,PASS,0,Service + PG 16 concurrency & recovery matrix
+Playwright E2E,tests/e2e/public-and-auth-flows.spec.ts,5,PASS,0,Public SEO/auth/401/400 smoke (2x consecutive)
+Playwright E2E,tests/e2e/paid-checkout.spec.ts,5,PASS,0,Mock checkout 360/375/768/1024/1440px (2x consecutive)
+Playwright E2E,tests/e2e/protected-video.spec.ts,5,PASS,0,Protected video states 360/375/768/1024/1440px (2x consecutive)
+Total Unique,All suites combined,239,PASS,0,184 regular + 40 DB-backed + 15 Playwright E2E

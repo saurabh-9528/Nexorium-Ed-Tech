@@ -363,7 +363,16 @@ describe("Security & RBAC Integration Suite", () => {
     const gateway = new RazorpayPaymentGateway("rzp_id", "rzp_sec", secret);
     const body = JSON.stringify({
       event: "payment.captured",
-      payload: { payment: { entity: { id: "pay_1", order_id: "ord_1", amount: 50000 } } },
+      payload: {
+        payment: {
+          entity: {
+            id: "pay_1",
+            order_id: "ord_1",
+            amount: 50000,
+            currency: "INR",
+          },
+        },
+      },
     });
     const validSig = crypto.createHmac("sha256", secret).update(body).digest("hex");
 
@@ -375,34 +384,35 @@ describe("Security & RBAC Integration Suite", () => {
       })
     ).rejects.toMatchObject({ statusCode: 401 });
 
-    let recorded = false;
-    const activateSpy = vi.fn().mockResolvedValue(undefined);
+    let settled = false;
+    const processSpy = vi.fn(async () => {
+      const alreadyProcessed = settled;
+      settled = true;
+      return {
+        outcome: alreadyProcessed ? "already_processed" : "settled",
+        orderId: "db-ord-1",
+        studentId: "stu-1",
+        courseId: "course-1",
+        orderStatus: "paid",
+        transactionId: "tx-1",
+        enrollmentId: "enr-1",
+        enrollmentStatus: "active",
+        alreadyProcessed,
+      };
+    });
+    const auditSpy = vi.fn().mockResolvedValue(undefined);
     const deps = {
-      repo: {
-        findTransactionByEventOrPaymentId: async () => (recorded ? { id: "tx-1" } : null),
-        getOrderByGatewayOrderId: async () => ({
-          id: "db-ord-1",
-          studentId: "stu-1",
-          courseId: "course-1",
-          amountPaise: 50000,
-          status: "created",
-        }),
-        recordTransaction: async () => {
-          recorded = true;
-          return { id: "tx-1" };
-        },
-        updateOrderStatus: async () => ({}),
-        activateEnrollmentFromPayment: activateSpy,
-      } as never,
+      repo: { processWebhookEvent: processSpy } as never,
       gateway,
-      audit: vi.fn(),
+      audit: auditSpy,
     };
 
     const first = await handleRazorpayWebhook(body, validSig, meta, deps);
     const replay = await handleRazorpayWebhook(body, validSig, meta, deps);
     expect(first.alreadyProcessed).toBe(false);
     expect(replay.alreadyProcessed).toBe(true);
-    expect(activateSpy).toHaveBeenCalledOnce();
+    expect(processSpy).toHaveBeenCalledTimes(2);
+    expect(auditSpy).toHaveBeenCalledTimes(1);
   });
 
   it("6. Public Route Privacy: verifyCertificateByCode never exposes email, mobile, or storage paths", async () => {

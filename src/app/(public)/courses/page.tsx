@@ -16,13 +16,23 @@ export const metadata = buildPageMetadata({
 
 export default async function PublicCoursesPage() {
   let items: Awaited<ReturnType<typeof listPublishedCourses>>["items"] = [];
+  let total = 0;
+  let loadError = false;
+  const pageSize = 12;
+
   try {
     if (isSupabaseConfigured()) {
-      const res = await listPublishedCourses({ page: 1, limit: 20 });
+      const res = await listPublishedCourses({ page: 1, limit: pageSize });
       items = res.items;
+      total = res.total;
+    } else {
+      loadError = true;
     }
-  } catch {
+  } catch (err) {
+    console.error("[PUBLIC_COURSES_LOAD_FAILED]", err);
     items = [];
+    total = 0;
+    loadError = true;
   }
 
   return (
@@ -33,7 +43,12 @@ export default async function PublicCoursesPage() {
           { name: "Courses", path: "/courses" },
         ])}
       />
-      <CourseCatalogView initialCourses={items} />
+      <CourseCatalogView
+        initialCourses={items}
+        initialTotal={total}
+        pageSize={pageSize}
+        initialLoadError={loadError}
+      />
     </>
   );
 }

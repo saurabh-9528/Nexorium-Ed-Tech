@@ -1,0 +1,51 @@
+TestID,Scenario,Layer,EvidenceType,Status,Notes
+TC-001,Instructor assignment creation with valid payload,Service/Schema,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-002,Empty or whitespace-only assignment title rejected,Schema/UI,Automated Unit + E2E,PASS,createAssignmentSchema + instructor-assignments.spec.ts
+TC-003,Short or empty instructions rejected,Schema/UI,Automated Unit + E2E,PASS,createAssignmentSchema + InstructorAssignmentsPanel validation
+TC-004,Maximum marks < 1 rejected,Schema,Automated Unit,PASS,createAssignmentSchema min(1)
+TC-005,Maximum marks > 1000 rejected,Schema,Automated Unit,PASS,createAssignmentSchema max(1000)
+TC-006,Optional null deadline accepted,Schema/DB,Automated Unit + Real PG,PASS,assessments.db.test.ts confirms due_at IS NULL
+TC-007,IST offset deadline (+05:30) accepted and normalized to UTC,Schema/DB,Automated Unit + Real PG,PASS,2026-12-31T23:59:59+05:30 -> 2026-12-31T18:29:59Z
+TC-008,Naive deadline without timezone offset rejected,Schema,Automated Unit,PASS,z.string().datetime({ offset: true })
+TC-009,Owning instructor can create assignment,Service,Automated Unit,PASS,createAssignment audit spy called once
+TC-010,Platform admin can create assignment,Service,Automated Unit,PASS,assertCourseStaffAccess allows platform_admin
+TC-011,Non-owning instructor rejected on assignment creation (403),Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-012,Student rejected on assignment creation (403),Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-013,Double-submit prevented during assignment creation,UI,Source Inspection,VERIFIED_BY_SOURCE,creating state guards handleCreateAssignment and disables submit
+TC-014,Form cancel closes assignment creation form without saving,UI,Source Inspection,VERIFIED_BY_SOURCE,Cancel button toggles showCreate=false
+TC-015,Assignment list refreshes after creation,UI,Automated E2E,PASS,Module 2 Design Review appears immediately after submit
+TC-016,Empty assignments state displayed cleanly,UI,Source Inspection,VERIFIED_BY_SOURCE,data-testid=no-assignments-empty
+TC-017,Empty courses state in Instructor Course Studio,UI,Source Inspection,VERIFIED_BY_SOURCE,InstructorCoursesWorkspace.tsx
+TC-018,Owning instructor can list assignment submissions,Service/E2E,Automated Unit + E2E,PASS,listAssignmentSubmissions + submission-review-panel
+TC-019,Non-owning instructor rejected on listing submissions (403),Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-020,Owning instructor can obtain bounded signed URL for submitted file,Service,Automated Unit,PASS,300s expiresAt returned
+TC-021,Mentor can obtain bounded signed URL for submitted file,Service,Automated Unit,PASS,allowMentor=true in getInstructorSubmissionFileUrl
+TC-022,Platform admin can obtain bounded signed URL for submitted file,Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-023,Non-owning instructor rejected on submitted file access (403),Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-024,Student rejected on instructor file access endpoint (403),Service/API,Automated Unit + Source,PASS,requireRole + assertCourseStaffAccess
+TC-025,Missing fileStoragePath returns 404 on instructor file access,Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-026,Storage returning null signed URL returns 404,Service/E2E,Automated Unit + E2E,PASS,UI displays 'Submitted file is unavailable.'
+TC-027,Unavailable storage adapter returns 503,Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-028,Instructor file endpoint sets Cache-Control private no-store,API,Source Inspection,VERIFIED_BY_SOURCE,NO_STORE_HEADERS applied to success and error responses
+TC-029,Grading with missing score when status=graded rejected,Schema,Automated Unit,PASS,gradeSubmissionSchema superRefine
+TC-030,Grading with negative score rejected (service & DB),Service/DB,Automated Unit + Real PG,PASS,400 VALIDATION_ERROR and DB CHECK/trigger
+TC-031,Grading with score exceeding maxScore rejected (service & DB),Service/DB,Automated Unit + Real PG,PASS,400 VALIDATION_ERROR and DB trigger protect_submission_grading_fields
+TC-032,Legitimate zero score accepted and preserved (service & DB & E2E),Service/DB/E2E,Automated Unit + Real PG + E2E,PASS,0 !== null preserved everywhere
+TC-033,Maximum score accepted and preserved,Service,Automated Unit,PASS,100/100 accepted
+TC-034,Multiline Hindi and Unicode feedback preserved verbatim,Service/DB/E2E,Automated Unit + Real PG + E2E,PASS,Devanagari + emoji round-tripped intact
+TC-035,Resubmission request accepted without score,Schema/DB,Automated Unit + Real PG,PASS,status='resubmission_requested' with score=null
+TC-036,Student cannot self-grade submission (403),Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-037,Optimistic concurrency accepts matching expectedSubmittedAt (different offset),Service,Automated Unit,PASS,Date.parse comparison handles +05:30 vs Z
+TC-038,Optimistic concurrency rejects stale expectedSubmittedAt with 409 CONFLICT,Service/DB,Automated Unit + Real PG,PASS,Service throws 409; conditional SQL UPDATE affects 0 rows
+TC-039,Unique constraint uq_submissions_assignment_student enforced in DB,DB,Real PG,PASS,Duplicate insert fails in assessments.db.test.ts
+TC-040,Connected lifecycle: create -> submit -> list -> grade -> student view,Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-041,Graded submission remains immutable against student overwrite (422),Service,Automated Unit,PASS,instructor-assignment-management.test.ts
+TC-042,Responsive layout verified at 360px (0 horizontal overflow),E2E,Playwright,PASS,instructor-assignments-360.png visually inspected
+TC-043,Responsive layout verified at 375px (0 horizontal overflow),E2E,Playwright,PASS,instructor-assignments-375.png
+TC-044,Responsive layout verified at 768px (0 horizontal overflow),E2E,Playwright,PASS,instructor-assignments-768.png
+TC-045,Responsive layout verified at 1024px (0 horizontal overflow),E2E,Playwright,PASS,instructor-assignments-1024.png
+TC-046,Responsive layout verified at 1440px (0 horizontal overflow),E2E,Playwright,PASS,instructor-assignments-1440.png visually inspected
+TC-047,Payment regression suites remain passing (40 real PG tests),DB,Real PG,PASS,run-p2-t03-db.ps1 (44/44 total DB tests)
+TC-048,Existing P2-T01 and P2-T02 student suites remain passing,Unit/E2E,Automated Unit + E2E,PASS,assignment-deadline + student-grades-feedback specs green
+TC-049,Real Supabase Storage signed URL issuance & ACLs,Staging,External,PENDING_STAGING,Mocked locally; requires staging bucket verification
+TC-050,Live multi-role browser session on staging,Staging,External,PENDING_STAGING,Requires real Supabase Auth staging environment

@@ -4,6 +4,7 @@ import type {
   EnrollmentDTO,
   EnrollmentStatus,
   EnrollmentWithCourseDTO,
+  LessonPlaybackProgressDTO,
 } from "@/modules/enrollments/types/enrollments.types";
 
 function mapEnrollmentRow(row: Record<string, unknown>): EnrollmentDTO {
@@ -31,6 +32,15 @@ export interface EnrollmentsRepository {
   listStudentEnrollments(studentId: string): Promise<EnrollmentWithCourseDTO[]>;
   isLessonInCourse(courseId: string, lessonId: string): Promise<boolean>;
   markLessonCompleted(enrollmentId: string, lessonId: string): Promise<void>;
+  getLessonProgress?(
+    enrollmentId: string,
+    lessonId: string
+  ): Promise<LessonPlaybackProgressDTO | null>;
+  saveLessonPosition?(
+    enrollmentId: string,
+    lessonId: string,
+    positionSeconds: number
+  ): Promise<LessonPlaybackProgressDTO>;
   countCourseProgress(
     enrollmentId: string,
     courseId: string
@@ -167,6 +177,90 @@ export class SupabaseEnrollmentsRepository implements EnrollmentsRepository {
     if (error) {
       throw new Error(`Failed to mark lesson complete: ${error.message}`);
     }
+  }
+
+  async getLessonProgress(
+    enrollmentId: string,
+    lessonId: string
+  ): Promise<LessonPlaybackProgressDTO | null> {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("lesson_progress")
+      .select("enrollment_id, lesson_id, last_position_seconds, is_completed, completed_at, updated_at")
+      .eq("enrollment_id", enrollmentId)
+      .eq("lesson_id", lessonId)
+      .maybeSingle();
+
+    if (error || !data) return null;
+    return {
+      enrollmentId: data.enrollment_id as string,
+      lessonId: data.lesson_id as string,
+      lastPositionSeconds: Number(data.last_position_seconds ?? 0),
+      isCompleted: Boolean(data.is_completed),
+      completedAt: (data.completed_at as string | null) ?? null,
+      updatedAt: data.updated_at as string,
+    };
+  }
+
+  async saveLessonPosition(
+    enrollmentId: string,
+    lessonId: string,
+    positionSeconds: number
+  ): Promise<LessonPlaybackProgressDTO> {
+    const admin = getSupabaseAdminClient();
+    const nowIso = new Date().toISOString();
+    const rounded = Math.max(0, Math.round(positionSeconds * 100) / 100);
+
+    // First try updating existing row so is_completed and completed_at are never reset.
+    const { data: updated, error: updErr } = await admin
+      .from("lesson_progress")
+      .update({
+        last_position_seconds: rounded,
+        updated_at: nowIso,
+      })
+      .eq("enrollment_id", enrollmentId)
+      .eq("lesson_id", lessonId)
+      .select("enrollment_id, lesson_id, last_position_seconds, is_completed, completed_at, updated_at")
+      .maybeSingle();
+
+    if (updErr) {
+      throw new Error(`Failed to update lesson position: ${updErr.message}`);
+    }
+    if (updated) {
+      return {
+        enrollmentId: updated.enrollment_id as string,
+        lessonId: updated.lesson_id as string,
+        lastPositionSeconds: Number(updated.last_position_seconds ?? 0),
+        isCompleted: Boolean(updated.is_completed),
+        completedAt: (updated.completed_at as string | null) ?? null,
+        updatedAt: updated.updated_at as string,
+      };
+    }
+
+    const { data: inserted, error: insErr } = await admin
+      .from("lesson_progress")
+      .insert({
+        enrollment_id: enrollmentId,
+        lesson_id: lessonId,
+        is_completed: false,
+        completed_at: null,
+        last_position_seconds: rounded,
+        updated_at: nowIso,
+      })
+      .select("enrollment_id, lesson_id, last_position_seconds, is_completed, completed_at, updated_at")
+      .single();
+
+    if (insErr || !inserted) {
+      throw new Error(`Failed to save lesson position: ${insErr?.message ?? "unknown"}`);
+    }
+    return {
+      enrollmentId: inserted.enrollment_id as string,
+      lessonId: inserted.lesson_id as string,
+      lastPositionSeconds: Number(inserted.last_position_seconds ?? 0),
+      isCompleted: Boolean(inserted.is_completed),
+      completedAt: (inserted.completed_at as string | null) ?? null,
+      updatedAt: inserted.updated_at as string,
+    };
   }
 
   async countCourseProgress(enrollmentId: string, courseId: string) {

@@ -1,11 +1,64 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
+  --nx-primary: #047857;
+  --nx-primary-hover: #065f46;
+  --nx-primary-soft: #ecfdf5;
+  --nx-accent: #c2410c;
+  --nx-accent-soft: #fff7ed;
+  --background: #fafaf9;
+  --surface: #ffffff;
+  --foreground: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #6b7280;
+  --border: #e7e5e4;
+  --error: #b91c1c;
+  --warning: #92400e;
+  --success: #15803d;
+}
+
+@theme inline {
+  --color-nx-primary: var(--nx-primary);
+  --color-nx-primary-hover: var(--nx-primary-hover);
+  --color-nx-primary-soft: var(--nx-primary-soft);
+  --color-nx-accent: var(--nx-accent);
+  --color-nx-accent-soft: var(--nx-accent-soft);
+  --color-nx-bg: var(--background);
+  --color-nx-surface: var(--surface);
+  --color-nx-text: var(--foreground);
+  --color-nx-text-secondary: var(--text-secondary);
+  --color-nx-text-muted: var(--text-muted);
+  --color-nx-border: var(--border);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans", "Noto Sans Devanagari", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--nx-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

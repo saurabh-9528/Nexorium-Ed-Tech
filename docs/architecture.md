@@ -174,3 +174,64 @@ External vendors are hidden behind TypeScript interfaces so providers can be swa
 | **AI Services** | `AIProviderAdapter` | Replaceable LLM interface | Gemini API, OpenAI, Anthropic |
 
 All adapter secrets remain strictly on the server and are never imported into Client Components.
+
+---
+
+## 6. Phase 1 Payment & Protected Video Flows
+
+### 6.1 Paid Course Enrollment, Checkout, Settlement & Reconciliation
+
+Checkout success callbacks **never** independently activate enrollment. Enrollment activation occurs strictly inside the atomic PostgreSQL webhook settlement RPC (`public.process_razorpay_payment_webhook`).
+
+```mermaid
+sequenceDiagram
+  actor Student
+  participant UI as PaidCourseCheckout
+  participant API as Next.js API
+  participant DB as PostgreSQL
+  participant RZP as Razorpay
+
+  Student->>UI: Click Enroll
+  UI->>API: POST /api/v1/payments/orders (courseId, idempotencyKey)
+  API->>DB: reserve_payment_order() (advisory lock released on commit)
+  alt reuse_existing
+    DB-->>API: Existing open ready order
+  else reserved
+    API->>RZP: POST /v1/orders (deterministic receipt)
+    RZP-->>API: order_id
+    API->>DB: finalize_payment_order_reservation()
+  else recovery_required
+    API->>DB: claim_payment_order_recovery()
+    API->>RZP: GET /v1/orders?receipt=...
+    API->>DB: finalize or mark unknown
+  end
+  API-->>UI: Order session (public keyId, amount, order_id)
+  UI->>RZP: Open Standard Checkout (checkout.js)
+  RZP-->>UI: handler(payment_id, order_id, signature)
+  UI->>API: POST /api/v1/payments/verify
+  API-->>UI: verified: true (enrolled remains false until webhook)
+  RZP->>API: POST /api/v1/webhooks/razorpay (payment.captured)
+  API->>DB: process_razorpay_payment_webhook()
+  Note over DB: Single TX: ledger + order=paid + enrollment=active<br/>Second capture records reconciliation_required row
+  UI->>API: GET /api/v1/payments/status (bounded polling)
+  API-->>UI: displayStatus: enrolled
+```
+
+### 6.2 Server-Authorized Protected Video Playback
+
+Protected lessons never fall back to unsigned URLs when `MUX_SIGNING_KEY_ID` or `MUX_SIGNING_PRIVATE_KEY` is missing or invalid (`503` fail-closed). Public preview lessons explicitly pass `{ policy: "public" }`.
+
+```mermaid
+flowchart LR
+  S["Student (LessonVideoPlayer)"] -->|"Click Play / Renew"| E["GET /api/v1/courses/:courseId/lessons/:lessonId/playback"]
+  E --> A["Verify Auth, Course, Lesson Membership, Enrollment/Role"]
+  A -->|"Public preview"| P["Mux Adapter (policy: public)"]
+  A -->|"Protected lesson"| K["Mux Adapter (policy: signed, RS256 JWT)"]
+  K -->|"Missing/Invalid keys"| F["503 Fail-Closed (No Unsigned Fallback)"]
+  K -->|"Valid RSA key"| R["200 JSON (Cache-Control: private, no-store)"]
+  P --> R
+```
+
+## Notification delivery infrastructure
+
+Server services can enqueue immutable event occurrences through notification-enqueue.service.ts. A bounded Next.js Node worker claims PostgreSQL rows, atomically creates in-app notifications and reserves email dispatch before invoking the provider. Uncertain sends require review. Business wiring remains separate. See [C1](remediation/phase-2/P2-T07-F1-C1-worker-infrastructure.md).

@@ -7,10 +7,15 @@ import {
   type EnrollmentsRepository,
 } from "@/modules/enrollments/repositories/enrollments.repository";
 import type { EnrollmentStatus } from "@/modules/enrollments/types/enrollments.types";
+import {
+  emitEnrollmentActivatedEvent,
+  type BusinessEventProducerDeps,
+} from "@/modules/notifications/events";
 
 export interface EnrollmentsServiceDeps {
   repo: EnrollmentsRepository;
   audit: typeof writeAuditLog;
+  notificationDeps?: BusinessEventProducerDeps;
 }
 
 const defaultDeps: EnrollmentsServiceDeps = {
@@ -76,6 +81,16 @@ export async function enrollInFreeCourse(
     userAgent: meta.userAgent,
   });
 
+  await emitEnrollmentActivatedEvent(
+    {
+      enrollmentId: created.id,
+      studentId: actor.userId,
+      courseId,
+      occurrenceSuffix: "free",
+    },
+    deps.notificationDeps
+  );
+
   return created;
 }
 
@@ -130,5 +145,83 @@ export async function markLessonComplete(
     progressPercent,
     nextStatus,
     completedAt
+  );
+}
+
+export async function getLessonPlaybackProgress(
+  userId: string,
+  courseId: string,
+  lessonId: string,
+  deps: EnrollmentsServiceDeps = defaultDeps
+) {
+  const enrollment = await deps.repo.getEnrollment(userId, courseId);
+  if (!enrollment || enrollment.status === "revoked") {
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "Active or completed enrollment is required to access lesson progress."
+    );
+  }
+  const validLesson = await deps.repo.isLessonInCourse(courseId, lessonId);
+  if (!validLesson) {
+    throw new ApiError(404, "NOT_FOUND", "Lesson not found in this course.");
+  }
+  if (!deps.repo.getLessonProgress) {
+    return {
+      enrollmentId: enrollment.id,
+      lessonId,
+      lastPositionSeconds: 0,
+      isCompleted: false,
+      completedAt: null,
+      updatedAt: new Date(0).toISOString(),
+    };
+  }
+  const existing = await deps.repo.getLessonProgress(enrollment.id, lessonId);
+  return (
+    existing ?? {
+      enrollmentId: enrollment.id,
+      lessonId,
+      lastPositionSeconds: 0,
+      isCompleted: false,
+      completedAt: null,
+      updatedAt: new Date(0).toISOString(),
+    }
+  );
+}
+
+export async function saveLessonPlaybackPosition(
+  userId: string,
+  courseId: string,
+  lessonId: string,
+  positionSeconds: number,
+  deps: EnrollmentsServiceDeps = defaultDeps
+) {
+  if (!Number.isFinite(positionSeconds) || positionSeconds < 0) {
+    throw new ApiError(
+      400,
+      "VALIDATION_ERROR",
+      "Playback position must be a non-negative finite number."
+    );
+  }
+  const enrollment = await deps.repo.getEnrollment(userId, courseId);
+  if (!enrollment || enrollment.status === "revoked") {
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "Active or completed enrollment is required to save lesson progress."
+    );
+  }
+  const validLesson = await deps.repo.isLessonInCourse(courseId, lessonId);
+  if (!validLesson) {
+    throw new ApiError(404, "NOT_FOUND", "Lesson not found in this course.");
+  }
+  if (!deps.repo.saveLessonPosition) {
+    throw new ApiError(503, "INTERNAL_ERROR", "Playback progress persistence is unavailable.");
+  }
+  // Never marks a lesson complete or resets an already completed lesson.
+  return deps.repo.saveLessonPosition(
+    enrollment.id,
+    lessonId,
+    Math.round(positionSeconds * 100) / 100
   );
 }

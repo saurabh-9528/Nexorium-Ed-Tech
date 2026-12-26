@@ -8,11 +8,17 @@ import {
   defaultCertificatesRepository,
   type CertificatesRepository,
 } from "@/modules/certificates/repositories/certificates.repository";
+import {
+  emitCertificateIssuedEvent,
+  emitCertificateStatusChangedEvent,
+  type BusinessEventProducerDeps,
+} from "@/modules/notifications/events";
 
 export interface CertificatesServiceDeps {
   repo: CertificatesRepository;
   rateLimiter: RateLimiter;
   audit: typeof writeAuditLog;
+  notificationDeps?: BusinessEventProducerDeps;
 }
 
 const defaultDeps: CertificatesServiceDeps = {
@@ -23,7 +29,7 @@ const defaultDeps: CertificatesServiceDeps = {
 
 function generateCertificateNumber(): string {
   const year = new Date().getUTCFullYear();
-  const token = crypto.randomBytes(4).toString("hex").toUpperCase();
+  const token = crypto.randomBytes(6).toString("hex").toUpperCase();
   return `NX-${year}-${token}`;
 }
 
@@ -95,13 +101,31 @@ export async function issueCourseCertificate(
     return existing;
   }
 
-  const created = await deps.repo.createCertificate({
-    studentId: targetStudentId,
-    courseId,
-    enrollmentId: enrollment.id,
-    certificateNumber: generateCertificateNumber(),
-    verificationCode: generateVerificationCode(),
-  });
+  let created = null;
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      created = await deps.repo.createCertificate({
+        studentId: targetStudentId,
+        courseId,
+        enrollmentId: enrollment.id,
+        certificateNumber: generateCertificateNumber(),
+        verificationCode: generateVerificationCode(),
+      });
+      break;
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message.toLowerCase() : "";
+      if (!msg.includes("unique") && !msg.includes("duplicate") && !msg.includes("23505")) {
+        throw err;
+      }
+    }
+  }
+  if (!created) {
+    throw lastError instanceof Error
+      ? lastError
+      : new Error("Failed to issue unique certificate number.");
+  }
 
   await deps.audit({
     actorId: actor.userId,
@@ -117,6 +141,17 @@ export async function issueCourseCertificate(
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,
   });
+
+  await emitCertificateIssuedEvent(
+    {
+      certificateId: created.id,
+      studentId: targetStudentId,
+      courseId,
+      certificateNumber: created.certificateNumber,
+      verificationCode: created.verificationCode,
+    },
+    deps.notificationDeps
+  );
 
   return created;
 }
@@ -159,7 +194,41 @@ export async function revokeCertificate(
     userAgent: meta.userAgent,
   });
 
+  await emitCertificateStatusChangedEvent(
+    {
+      certificateId,
+      studentId: existing.studentId,
+      certificateNumber: existing.certificateNumber,
+      newStatus: "revoked",
+    },
+    deps.notificationDeps
+  );
+
   return revoked;
+}
+
+function buildVerificationRateLimitKey(
+  normalizedCode: string,
+  ipAddress: string | null
+): { key: string; limit: number } {
+  if (ipAddress) {
+    return {
+      key: `certificates:verify:ip:${ipAddress}`,
+      limit: 30,
+    };
+  }
+  // When trusted client IP metadata is unavailable, scope the bucket by a
+  // SHA-256 hash of the requested verification code so unrelated legitimate
+  // visitors never exhaust one shared global bucket.
+  const codeDigest = crypto
+    .createHash("sha256")
+    .update(normalizedCode)
+    .digest("hex")
+    .slice(0, 16);
+  return {
+    key: `certificates:verify:code:${codeDigest}`,
+    limit: 60,
+  };
 }
 
 export async function verifyCertificateByCode(
@@ -167,11 +236,9 @@ export async function verifyCertificateByCode(
   ipAddress: string | null = null,
   deps: CertificatesServiceDeps = defaultDeps
 ) {
-  const rl = await deps.rateLimiter.check(
-    `certificates:verify:${ipAddress ?? "unknown"}`,
-    30,
-    60
-  );
+  const normalizedCode = verificationCode.trim();
+  const { key, limit } = buildVerificationRateLimitKey(normalizedCode, ipAddress);
+  const rl = await deps.rateLimiter.check(key, limit, 60);
   if (!rl.allowed) {
     throw new ApiError(
       429,
@@ -180,7 +247,7 @@ export async function verifyCertificateByCode(
     );
   }
 
-  const record = await deps.repo.verifyPublicByCode(verificationCode.trim());
+  const record = await deps.repo.verifyPublicByCode(normalizedCode);
   if (!record) {
     throw new ApiError(404, "NOT_FOUND", "Certificate verification code not found.");
   }

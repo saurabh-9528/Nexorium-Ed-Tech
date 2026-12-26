@@ -31,7 +31,9 @@ export class ResendEmailProvider implements EmailProvider {
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.any([AbortSignal.timeout(8000), ...(input.signal ? [input.signal] : [])]),
       headers: {
+        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
         Authorization: `Bearer ${this.apiKey}`,
         "Content-Type": "application/json",
       },
@@ -45,9 +47,14 @@ export class ResendEmailProvider implements EmailProvider {
     });
 
     if (!res.ok) {
-      console.error("[EMAIL_DISPATCH_FAILED]", { status: res.status });
+      const retry = res.headers.get("retry-after");
+      const delay = retry && /^\d+$/.test(retry) ? Number(retry)
+        : Math.ceil((Date.parse(retry ?? "") - Date.now()) / 1000);
       return {
         sent: false,
+        failure: res.status === 429 ? "temporary"
+          : res.status >= 500 || [408, 409].includes(res.status) ? "unknown" : "permanent",
+        retryAfterSeconds: Number.isFinite(delay) && delay > 0 ? delay : undefined,
         provider: this.providerName,
         messageId: null,
       };

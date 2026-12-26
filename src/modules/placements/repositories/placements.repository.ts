@@ -11,10 +11,14 @@ export class SupabasePlacementsRepository implements PlacementsRepository {
     collegeId: string
   ): Promise<CollegePlacementSummaryDTO> {
     const admin = getSupabaseAdminClient();
-    const { data: students } = await admin
+    const { data: students, error: studentsError } = await admin
       .from("student_profiles")
       .select("user_id")
       .eq("college_id", collegeId);
+
+    if (studentsError) {
+      throw new Error(`Failed to load college students: ${studentsError.message}`);
+    }
 
     const studentIds = (students ?? []).map((s) => s.user_id as string);
     if (studentIds.length === 0) {
@@ -27,10 +31,14 @@ export class SupabasePlacementsRepository implements PlacementsRepository {
       };
     }
 
-    const { data: apps } = await admin
+    const { data: apps, error: appsError } = await admin
       .from("opportunity_applications")
       .select("status")
       .in("student_id", studentIds);
+
+    if (appsError) {
+      throw new Error(`Failed to load college placement applications: ${appsError.message}`);
+    }
 
     const rows = apps ?? [];
     return {

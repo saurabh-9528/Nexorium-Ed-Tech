@@ -1,0 +1,14 @@
+area,module,roles,routes,implementation_status,verification_mode,local_result,remaining_external
+A,Authentication & Account Access,public / all auth,"/login, /register, /forgot-password, /reset-password, /verify-email",Complete,Playwright E2E + unit tests,PASS,Supabase Auth Confirm Email check (BUG-015) & live email reset on staging
+B,Student Onboarding,student,/dashboard/onboarding,Complete,Component harness + unit + E2E,PASS,Live Supabase Storage upload check on staging
+C,Course Management & Authoring,instructor / admin / public,"/courses, /courses/[slug], /dashboard/instructor/courses",Complete,PG16 DB + unit + harness + E2E,PASS,Staging check with >20 published courses
+D,Enrollment & My Learning,student,"/courses/[slug], /dashboard/courses",Complete,PG16 DB + unit + HLS E2E,PASS,Staging Mux check (EXT-MUX-2)
+E,Payments & Checkout,student / system,"/courses/[slug], /api/v1/payments/*",Complete,PG16 DB (40+ tests) + mocked E2E,PASS,Live Razorpay test-mode checkout/webhook & recovery (EXT-RZP-1/2)
+F,Learning Experience (Adaptive HLS),student,/dashboard/courses,Complete,hls.js Chromium E2E + PG16 DB,PASS,Real Mux signed playback & token expiry check (EXT-MUX-1/2)
+G,Assessments & Grading,student / instructor,/dashboard/courses; /dashboard/instructor/courses,Complete,PG16 DB + unit + E2E,PASS,Live private bucket signed download smoke check on staging
+H,Community & Announcements,all auth / admin,/dashboard/community,Complete,Unit tests + permission tests,PASS,Authenticated staging browser check
+I,Projects & Milestones,student / instructor / mentor / admin,/dashboard/projects,Complete,Unit tests + ownership tests,PASS,Authenticated staging browser check
+J,Careers & Placements,public / student / partner / college_admin / admin,"/careers, /dashboard/internships, /dashboard/placements, /dashboard/partner",Complete,Unit tests + public E2E,PASS,Authenticated staging browser check
+K,Certificates & Public Verification,public / student,"/verify/[code], /certificates/verify/[code], /dashboard/certificates",Complete,Unit tests + public E2E,PASS,Live issued certificate staging check
+L,Notifications & Transactional Email,all auth / admin / worker,"/dashboard/notifications, /api/internal/notifications/process",Complete,PG16 DB (26+ tests) + unit tests,PASS,RESEND_API_KEY + CRON_SECRET + founder decisions
+M,Administration & Governance,college_admin / platform_admin / super_admin,"/dashboard/admin/verifications, /dashboard/admin/audit-logs, /dashboard/admin/users",Complete,PG16 DB (college approval) + unit tests,PASS,Authenticated staging browser check

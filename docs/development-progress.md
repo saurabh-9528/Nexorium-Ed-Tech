@@ -82,6 +82,20 @@
 - [x] Unit & service tests in `src/shared/lib/payments/__tests__/`, `src/modules/payments/__tests__/`, and `src/modules/certificates/__tests__/`
 - [x] Quality gate passing (`npm run typecheck`, `npm run lint`, `npm test`)
 
+### BUG-017 Remediation — Atomic Razorpay Settlement (P1-T01) & Final Hardening (P1-T01-C1)
+**Status:** Implemented and verified locally; pending PM review and staging/production migration apply.
+
+- [x] Forward migration `20261226000001_bug017_atomic_payment_settlement.sql` (additive only; historical migrations untouched): `process_razorpay_payment_webhook()` single-transaction settlement RPC (`SECURITY DEFINER`, `SET search_path = ''`, execute granted to `service_role` only), plus `trg_payment_orders_status_transition` guard preventing invalid transitions (e.g. `paid -> failed`).
+- [x] Corrective forward migration `20261226000002_bug017_c1_reconciliation_hardening.sql` replaces the RPC (same signature, grants re-asserted, no schema expansion): distinct captured payments on already-`paid` orders are durably recorded as reconciliation-required `captured` ledger rows (`raw_event_summary.reconciliationRequired = true`, reason/existing capture/match flags) and return `reconciliation_required` without changing the order or enrollment; duplicates/replays remain idempotent; captures on `refunded` orders remain `invalid_state`; every new ledger row records currency/amount metadata.
+- [x] `payments` repository/service refactored to a single atomic webhook RPC call; old split writes (`getOrderByGatewayOrderId`, `updateOrderStatus`, `findTransactionByEventOrPaymentId`, `recordTransaction`, `activateEnrollmentFromPayment`) removed. `reconciliation_required` emits a structured server warning and one `payment.captured.reconciliation_required` audit entry (no auto-refund); HTTP response shape unchanged.
+- [x] Strict webhook payload validation (payment id, integer paise amount, currency) with exact amount/currency comparison against the order; structured outcomes mapped to existing `ApiError` contracts; `payment.captured.settled` audit written only on newly settled `payment.captured`.
+- [x] Enrollment activation is insert-if-absent: existing `active`/`completed` enrollments, `progress_percent`, `completed_at`, and `lesson_progress` are preserved through settlement and reconciliation.
+- [x] Read-only historical consistency audit `tests/db/bug017-reconciliation-audit.sql` (SELECT-only; no PII; no automatic corrections) with 10 check codes covering historical partial settlements, multiple/second captures, amount/currency mismatches, progress course ownership, and transaction references.
+- [x] Tests: 17 service-level tests + 27 PostgreSQL-backed integration tests (`src/modules/payments/__tests__/payments.settlement.db.test.ts`, skipped unless `NEXORIUM_TEST_DATABASE_URL` points to a dedicated test database) covering TC-001..TC-035: atomicity rollback (including reconciliation record), duplicate/distinct concurrency, idempotency/conflicts, expired/refunded/paid states, completed enrollment + progress preservation, audit-script read-only accuracy, DB constraints, and role permissions. Executed against a disposable local PostgreSQL 16 cluster with all 9 migrations applied in order and both remediation migrations re-applied idempotently: 27/27 passed.
+- [x] Quality gates: `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm test` (103 passed, 27 DB tests skipped without env; 27 passed + 1 skipped files), `npm run build` (60/60 static pages generated, exit 0).
+- [x] Documentation: `docs/remediation/phase-1/P1-T01-payment-settlement.md`, `docs/remediation/phase-1/P1-T01-C1-final-hardening.md`, `docs/remediation/ISSUE_TRACKER.md`, and updates to API/security/schema docs.
+- [ ] Staging/production: apply migrations `20261226000001_bug017_atomic_payment_settlement.sql` then `20261226000002_bug017_c1_reconciliation_hardening.sql`, run the read-only audit script and retain any findings for manual remediation, verify privileges/trigger, and re-run end-to-end Razorpay webhook smoke tests (not performed in this task). CI integration of the DB suite remains an open tracked follow-up (`P1-T01-CI`).
+
 ---
 
 ## Phase 6: Projects, Internships & Placements
@@ -136,7 +150,7 @@
 ---
 
 ## Pre-Deployment Security & Staging Checklist
-- [ ] Link Supabase project and run all 7 migrations (`20261203000001`–`20261203000007`)
+- [ ] Link Supabase project and run all migrations (`20261203000001`–`20261203000007` plus BUG-017 remediation `20261226000001_bug017_atomic_payment_settlement.sql` and corrective `20261226000002_bug017_c1_reconciliation_hardening.sql` in order; run the read-only `tests/db/bug017-reconciliation-audit.sql` before rollout and track findings for manual remediation)
 - [ ] Configure production secrets in Vercel (`SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_*`, `RESEND_*`, `MUX_*`, `UPSTASH_REDIS_*`)
 - [ ] Verify private Storage buckets (`student-verification-docs`, `assignment-submissions`, `student-resumes`) in Supabase Dashboard
 - [ ] Run end-to-end staging smoke tests for PKCE auth, 3-path college onboarding, Razorpay webhook settlement, and certificate verification

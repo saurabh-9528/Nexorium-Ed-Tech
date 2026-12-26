@@ -44,3 +44,7 @@ Every Pull Request targeting `main` must pass the following automated gates befo
 - [ ] Sentry source maps uploaded during Vercel build; PII scrubbing enabled.
 - [ ] Razorpay live webhook endpoint registered at `https://<domain>/api/v1/webhooks/razorpay` with HMAC secret verified.
 - [ ] Custom domain TLS/HSTS enforced on Vercel.
+
+## Notification worker readiness
+
+Keep schedules disabled until separately authorized. Apply migration 13 after the outbox foundation. Configure server-only CRON_SECRET separately from provider and Supabase credentials. Follow the [delivery runbook](remediation/phase-2/P2-T07-F1-delivery-runbook.md) for staging POST, hosting limits, inactive schedule example, alerts and rollback. No live job is configured by this change.

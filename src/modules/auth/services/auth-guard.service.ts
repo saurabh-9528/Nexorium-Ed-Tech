@@ -1,5 +1,6 @@
 import "server-only";
 import { ApiError } from "@/shared/lib/api-response";
+import { extractTrustedRequestMeta } from "@/shared/lib/request-meta";
 import { createSupabaseServerClient } from "@/shared/lib/supabase/server";
 import {
   defaultAuthRepository,
@@ -115,10 +116,5 @@ export async function requireRole(
 }
 
 export function extractRequestMeta(headers: Headers): RequestMeta {
-  const forwardedFor = headers.get("x-forwarded-for");
-  const ipAddress = forwardedFor
-    ? (forwardedFor.split(",")[0]?.trim() ?? null)
-    : headers.get("x-real-ip");
-  const userAgent = headers.get("user-agent");
-  return { ipAddress, userAgent };
+  return extractTrustedRequestMeta(headers);
 }

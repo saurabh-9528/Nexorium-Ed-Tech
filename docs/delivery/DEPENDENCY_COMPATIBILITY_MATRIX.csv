@@ -1,0 +1,8 @@
+package,installed_version,owner_candidate_version,scope,breaking_surface_found,action_taken_in_b05c1,owner_verification_required
+next,15.5.31,16.5.3,prod,src/middleware.ts (check proxy.ts notice); next.config.ts minimal; cookies/headers already awaited,Static audit completed; no unverified lockfile edits,Run prepare-dependency-remediation.ps1 & full E2E
+postcss (nested in next),8.4.31,(resolved via next),prod,Pinned by next@15.5.31 (root postcss is already 8.5.34),Explained root cause via npm explain postcss,Verify tree-after.txt removes 8.4.31
+eslint-config-next,15.5.29/31,16.5.3,dev,eslint.config.mjs uses FlatCompat,Static audit completed,Run npm run lint after upgrade
+zod,3.25.76,4.6.7,prod,2 single-arg z.record() calls in notifications module,Fixed both to z.record(z.string() ...) (v3+v4 compatible),Run npm test & API validation tests on v4
+vitest,3.2.7,5.1.2,dev,notifications:process script uses transitive vite-node,Static audit completed,Verify npm test & notifications:process & PG16 suites
+@vitest/mocker,3.2.7,(resolved via vitest),dev,Transitive via vitest@3.2.7,Explained via npm explain,Verify tree-after.txt version
+tinypool,1.1.1,(resolved via vitest),dev,Transitive via vitest@3.2.7,Explained via npm explain,Verify tree-after.txt version

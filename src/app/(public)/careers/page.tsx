@@ -16,17 +16,33 @@ export const metadata = buildPageMetadata({
 });
 
 export default async function PublicCareersPage() {
-  let opportunities: OpportunityDTO[] = [];
-  try {
-    if (isSupabaseConfigured()) {
-      const [internships, placements] = await Promise.all([
-        defaultOpportunitiesRepository.listOpenOpportunities("internship"),
-        defaultOpportunitiesRepository.listOpenOpportunities("placement"),
-      ]);
-      opportunities = [...internships, ...placements];
+  let internships: OpportunityDTO[] = [];
+  let placements: OpportunityDTO[] = [];
+  let internshipsError = false;
+  let placementsError = false;
+
+  if (isSupabaseConfigured()) {
+    const [internResult, placementResult] = await Promise.allSettled([
+      defaultOpportunitiesRepository.listOpenOpportunities("internship"),
+      defaultOpportunitiesRepository.listOpenOpportunities("placement"),
+    ]);
+
+    if (internResult.status === "fulfilled") {
+      internships = internResult.value;
+    } else {
+      console.error("[PUBLIC_CAREERS_INTERNSHIPS_LOAD_FAILED]", internResult.reason);
+      internshipsError = true;
     }
-  } catch {
-    opportunities = [];
+
+    if (placementResult.status === "fulfilled") {
+      placements = placementResult.value;
+    } else {
+      console.error("[PUBLIC_CAREERS_PLACEMENTS_LOAD_FAILED]", placementResult.reason);
+      placementsError = true;
+    }
+  } else {
+    internshipsError = true;
+    placementsError = true;
   }
 
   return (
@@ -37,7 +53,12 @@ export default async function PublicCareersPage() {
           { name: "Internships & Careers", path: "/careers" },
         ])}
       />
-      <PublicCareersDirectory opportunities={opportunities} />
+      <PublicCareersDirectory
+        internships={internships}
+        placements={placements}
+        internshipsError={internshipsError}
+        placementsError={placementsError}
+      />
     </>
   );
 }

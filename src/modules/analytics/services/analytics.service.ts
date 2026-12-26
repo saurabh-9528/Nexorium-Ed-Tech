@@ -88,5 +88,13 @@ export async function getAnalyticsForActor(
     return getCollegeAdminAnalytics(actor, requestedCollegeId, deps);
   }
 
-  return getStudentAnalytics(actor.userId, deps);
+  if (actor.activeRoles.includes("student")) {
+    return getStudentAnalytics(actor.userId, deps);
+  }
+
+  throw new ApiError(
+    403,
+    "FORBIDDEN",
+    "Role-scoped analytics are not available for this role."
+  );
 }

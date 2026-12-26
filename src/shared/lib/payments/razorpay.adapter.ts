@@ -1,10 +1,11 @@
 import "server-only";
 import crypto from "node:crypto";
 import { ApiError } from "@/shared/lib/api-response";
-import type {
-  GatewayOrderInput,
-  GatewayOrderResult,
-  PaymentGatewayProvider,
+import {
+  GatewayOrderError,
+  type GatewayOrderInput,
+  type GatewayOrderResult,
+  type PaymentGatewayProvider,
 } from "@/shared/lib/payments/types";
 
 function timingSafeHexEqual(expectedHex: string, actualHex: string): boolean {
@@ -30,6 +31,10 @@ export class RazorpayPaymentGateway implements PaymentGatewayProvider {
     private readonly webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET ?? ""
   ) {}
 
+  getPublicKeyId(): string {
+    return this.keySecret.trim() && this.webhookSecret.trim() ? this.keyId.trim() : "";
+  }
+
   async createOrder(input: GatewayOrderInput): Promise<GatewayOrderResult> {
     if (!this.keyId || !this.keySecret) {
       throw new ApiError(
@@ -40,25 +45,47 @@ export class RazorpayPaymentGateway implements PaymentGatewayProvider {
     }
 
     const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString("base64");
-    const response = await fetch("https://api.razorpay.com/v1/orders", {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${auth}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        amount: input.amountPaise,
-        currency: input.currency,
-        receipt: input.receipt,
-        notes: input.notes ?? {},
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetch("https://api.razorpay.com/v1/orders", {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${auth}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          amount: input.amountPaise,
+          currency: input.currency,
+          receipt: input.receipt,
+          notes: input.notes ?? {},
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (error) {
+      const isTimeout =
+        error instanceof Error &&
+        (error.name === "TimeoutError" || error.name === "AbortError");
+      throw new GatewayOrderError(
+        isTimeout
+          ? "Payment gateway request timed out."
+          : "Unable to reach payment gateway.",
+        false,
+        isTimeout ? "gateway_timeout" : "gateway_network_error"
+      );
+    }
 
     if (!response.ok) {
-      throw new ApiError(
-        502,
-        "INTERNAL_ERROR",
-        "Unable to initialize payment order with gateway."
+      // 408 (timeout), 429 (rate limit), and 5xx leave the upstream outcome
+      // uncertain. Other 4xx responses are definite rejections.
+      const isDefinite =
+        response.status >= 400 &&
+        response.status < 500 &&
+        response.status !== 408 &&
+        response.status !== 429;
+      throw new GatewayOrderError(
+        "Unable to initialize payment order with gateway.",
+        isDefinite,
+        isDefinite ? `gateway_http_${response.status}` : `gateway_uncertain_${response.status}`
       );
     }
 
@@ -66,6 +93,7 @@ export class RazorpayPaymentGateway implements PaymentGatewayProvider {
       id: string;
       amount: number;
       currency: string;
+      receipt?: string | null;
     };
 
     return {
@@ -73,6 +101,72 @@ export class RazorpayPaymentGateway implements PaymentGatewayProvider {
       amountPaise: data.amount,
       currency: data.currency,
       keyId: this.keyId,
+      receipt: data.receipt ?? input.receipt,
+    };
+  }
+
+  /**
+   * Documented Razorpay Fetch All Orders lookup filtered by deterministic
+   * receipt (`GET /v1/orders?receipt=...`). Used strictly to recover
+   * interrupted or timed-out reservations without blindly duplicating orders.
+   */
+  async findOrderByReceipt(receipt: string): Promise<GatewayOrderResult | null> {
+    if (!this.keyId || !this.keySecret) {
+      throw new ApiError(
+        503,
+        "INTERNAL_ERROR",
+        "Payment gateway is not configured in this environment."
+      );
+    }
+    const cleanReceipt = receipt.trim();
+    if (!cleanReceipt) return null;
+
+    const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString("base64");
+    const url = `https://api.razorpay.com/v1/orders?receipt=${encodeURIComponent(cleanReceipt)}&count=5`;
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: "GET",
+        headers: { Authorization: `Basic ${auth}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new GatewayOrderError(
+        "Unable to verify existing payment order with gateway.",
+        false,
+        "gateway_lookup_failed"
+      );
+    }
+
+    if (!response.ok) {
+      throw new GatewayOrderError(
+        "Unable to verify existing payment order with gateway.",
+        false,
+        `gateway_lookup_http_${response.status}`
+      );
+    }
+
+    const payload = (await response.json()) as {
+      items?: Array<{
+        id?: string;
+        amount?: number;
+        currency?: string;
+        receipt?: string | null;
+      }>;
+    };
+    const match = (payload.items ?? []).find(
+      (item) => item.receipt === cleanReceipt && typeof item.id === "string"
+    );
+    if (!match || !match.id || typeof match.amount !== "number" || !match.currency) {
+      return null;
+    }
+
+    return {
+      gatewayOrderId: match.id,
+      amountPaise: match.amount,
+      currency: match.currency,
+      keyId: this.keyId,
+      receipt: match.receipt ?? cleanReceipt,
     };
   }
 

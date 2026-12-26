@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 import { requireAuth } from "@/modules/auth/services/auth-guard.service";
 import { getCourseDetailBySlug } from "@/modules/courses/services/courses.service";
 import { getMyEnrollments } from "@/modules/enrollments/services/enrollments.service";
-import { listCourseAssignments } from "@/modules/assessments/services/assessments.service";
+import {
+  listCourseAssignments,
+  listMySubmissionsForCourseAssignments,
+} from "@/modules/assessments/services/assessments.service";
 import { MyLearningWorkspace } from "@/modules/enrollments/components/MyLearningWorkspace";
 
 export default async function DashboardCoursesPage() {
@@ -22,7 +25,12 @@ export default async function DashboardCoursesPage() {
           : Promise.resolve(null),
         listCourseAssignments(ctx, enrollment.courseId).catch(() => []),
       ]);
-      return { enrollment, course, assignments };
+      const submissionsByAssignment = await listMySubmissionsForCourseAssignments(
+        ctx,
+        enrollment.courseId,
+        assignments
+      ).catch(() => ({}));
+      return { enrollment, course, assignments, submissionsByAssignment };
     })
   );
 

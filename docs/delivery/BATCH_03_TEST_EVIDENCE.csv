@@ -1,0 +1,12 @@
+suite,category,files,passed_tests,failed_tests,exit_code,environment,classification
+npm run typecheck (pre-build),static_check,all,0,0,0,local sandbox,PASS BY EXECUTION
+npm run lint,static_check,all,0,0,0,local sandbox,PASS BY EXECUTION
+npm test,unit_and_service,53,275,0,0,local sandbox (Vitest 3.2.7),PASS BY EXECUTION
+npm run build,production_build,63 routes,63,0,0,local sandbox (Next 15.5.29),PASS BY EXECUTION
+npm run typecheck (post-build),static_check,all,0,0,0,local sandbox,PASS BY EXECUTION
+PG16 regular DB suites (--no-file-parallelism),database_integration,7,48,0,0,disposable PostgreSQL 16.16 (16 migrations),PASS BY EXECUTION
+PG16 college-approval.db.test.ts (BUG-049),database_integration,1,1,0,0,disposable PostgreSQL 16.16 (16 migrations),PASS BY EXECUTION
+PG16 notification-worker.db.test.ts,database_integration,1,20,0,0,disposable PostgreSQL 16.16 (NEXORIUM_ISOLATED_OUTBOX=1),PASS BY EXECUTION
+PG16 business-events.db.test.ts,database_integration,1,5,0,0,disposable PostgreSQL 16.16 (NEXORIUM_EVENT_INTEGRATION=1),PASS BY EXECUTION
+npm run test:e2e -- --workers=2,browser_e2e,13 specs,53,0,0,local Chromium Playwright (natural exit),PASS BY EXECUTION
+TOTAL UNIQUE FRESH PASSING TESTS,summary,76 files/specs,402,0,0,fresh Batch 03 run,PASS BY EXECUTION

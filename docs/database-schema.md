@@ -423,32 +423,62 @@ Pre-approved student roster uploaded by verified `college_admin` or `platform_ad
 | Column | Type | Constraints / Default | Notes |
 | :--- | :--- | :--- | :--- |
 | `id` | `uuid` | `PK DEFAULT gen_random_uuid()` | |
-| `user_id` | `uuid` | `NOT NULL, FK -> profiles(id) ON DELETE RESTRICT` | |
+| `student_id` | `uuid` | `NOT NULL, FK -> profiles(id) ON DELETE CASCADE` | |
 | `course_id` | `uuid` | `NOT NULL, FK -> courses(id) ON DELETE RESTRICT` | |
 | `amount_paise` | `integer` | `NOT NULL, CHECK (amount_paise > 0)` | Computed server-side from `courses.price_paise` |
-| `currency` | `varchar(3)` | `NOT NULL DEFAULT 'INR'` | |
-| `provider` | `text` | `NOT NULL DEFAULT 'razorpay'` | |
-| `provider_order_id` | `text` | `NOT NULL, UNIQUE` | Razorpay `order_id` |
+| `currency` | `text` | `NOT NULL DEFAULT 'INR'` | Validated against webhook currency on settlement |
 | `idempotency_key` | `text` | `NOT NULL, UNIQUE` | Prevents duplicate order creation |
-| `status` | `text` | `NOT NULL DEFAULT 'created', CHECK (status IN ('created','paid','failed','refunded'))` | Updated only via verified server/webhook |
+| `gateway_order_id` | `text` | `NULL, UNIQUE` | Razorpay `order_id` |
+| `status` | `text` | `NOT NULL DEFAULT 'created', CHECK (status IN ('created','paid','failed','expired','refunded'))` | Guarded by transition trigger `trg_payment_orders_status_transition` (BUG-017) |
+| `receipt` | `text` | `NULL`, partial `UNIQUE` where non-null | Deterministic provider correlation ID (`nx_<uuid_no_hyphens>`, 35 chars <= Razorpay 40-char limit), added in `20261226000003` (BUG-007) |
+| `gateway_status` | `text` | `NULL`, `CHECK (gateway_status IN ('reserving','ready','unknown','failed_definite'))` | Order-creation coordination lifecycle (distinct from financial `status`), added in `20261226000003` |
+| `reservation_expires_at` | `timestamptz` | `NULL` | Lease expiry timestamp for in-flight `'reserving'` slots, added in `20261226000003` |
+| `last_error_code` | `text` | `NULL` | Short non-sensitive coordination/recovery error code, added in `20261226000003` |
 | `created_at` | `timestamptz` | `NOT NULL DEFAULT now()` | |
-| `updated_at` | `timestamptz` | `NOT NULL DEFAULT now()` | |
+| `updated_at` | `timestamptz` | `NOT NULL DEFAULT now()` | Maintained by `trg_payment_orders_updated_at` |
 
-**Indexes:** `idx_payment_orders_user_id` (`user_id`), `idx_payment_orders_status` (`status`).
+**Indexes:**
+- `idx_payment_orders_student_id` (`student_id`)
+- `idx_payment_orders_course_status` (`course_id`, `status`)
+- `uq_payment_orders_active_student_course` (`student_id`, `course_id`) **`WHERE status = 'created'`** (BUG-007, migration `20261226000003` — enforces at most one open active order per student/course across concurrent instances and idempotency keys)
+- `uq_payment_orders_receipt` (`receipt`) **`WHERE receipt IS NOT NULL`** (BUG-007, migration `20261226000003`)
+
+**Status transition guard (BUG-017, migration `20261226000001`):** `enforce_payment_order_status_transition()` allows `created -> paid|failed|expired`, `failed -> paid`, `expired -> paid`, `paid -> refunded` (same-status updates allowed; `refunded` is terminal). It prevents late `payment.failed` events or any other write from downgrading a `paid` order.
+
+**Order coordination RPCs (BUG-007, migration `20261226000003`, `SECURITY DEFINER`, `SET search_path = ''`, `service_role`-only):**
+- `public.reserve_payment_order(p_student_id, p_course_id, p_amount_paise, p_currency, p_idempotency_key, p_lease_seconds, p_max_order_age_seconds)` — acquires a transaction-scoped `pg_advisory_xact_lock` on `(student_id, course_id)`, checks enrollment, `idempotency_key`, active open orders, price/currency drift, and stale leases, and returns one of `reserved`, `reuse_existing`, `reservation_in_progress`, `recovery_required`, `already_enrolled`, `already_paid`, `idempotency_conflict`, `idempotency_key_exhausted`, `invalid_state`, or `invalid_payload`. Releases the DB lock before any external HTTP call.
+- `public.finalize_payment_order_reservation(p_order_id, p_gateway_order_id, p_amount_paise, p_currency)` — verifies exact amount/currency match and transitions `reserving -> ready`.
+- `public.fail_payment_order_reservation(p_order_id, p_outcome, p_error_code)` — marks definite failure (`status = 'failed'`, `gateway_status = 'failed_definite'`) or unknown outcome (`status = 'created'`, `gateway_status = 'unknown'`).
+- `public.claim_payment_order_recovery(p_order_id, p_lease_seconds)` — atomically grants one caller a recovery lease to query Razorpay `GET /v1/orders?receipt=...`.
+
+**Required Phase 1 Migration Execution Order:**
+1. Original seven migrations (`20261203000001` through `20261203000007`).
+2. `20261226000001_bug017_atomic_payment_settlement.sql`.
+3. `20261226000002_bug017_c1_reconciliation_hardening.sql`.
+4. Read-only preflight: `tests/db/bug007-order-migration-preflight.sql` (must report `readyForMigration: true`; compatible with pre-`20261226000003` schema; zero PII/DML).
+5. `20261226000003_bug007_order_coordination.sql`.
+
+**Rollback guidance:** Columns and RPCs in `20261226000003` are additive; application rollback does not require dropping columns or deleting financial rows. Always take a pre-migration backup per `docs/backup-and-recovery.md`.
 
 #### `payment_transactions`
-Immutable settlement & webhook event ledger.
+Settlement & webhook event ledger, written only by the atomic settlement RPC (or trusted backend).
 | Column | Type | Constraints / Default | Notes |
 | :--- | :--- | :--- | :--- |
 | `id` | `uuid` | `PK DEFAULT gen_random_uuid()` | |
-| `payment_order_id` | `uuid` | `NOT NULL, FK -> payment_orders(id) ON DELETE RESTRICT` | |
-| `provider_payment_id` | `text` | `NOT NULL, UNIQUE` | Razorpay `payment_id` (ensures webhook idempotency) |
-| `provider_signature` | `text` | `NULL` | Verified HMAC signature |
-| `event_type` | `text` | `NOT NULL` | e.g. `payment.captured`, `refund.processed` |
-| `amount_paise` | `integer` | `NOT NULL, CHECK (amount_paise > 0)` | |
+| `order_id` | `uuid` | `NOT NULL, FK -> payment_orders(id) ON DELETE RESTRICT` | |
+| `gateway_payment_id` | `text` | `NULL, UNIQUE` | Razorpay `payment_id` (ensures webhook idempotency) |
+| `webhook_event_id` | `text` | `NULL, UNIQUE` | SHA-256 event fingerprint derived from verified payload (`eventType:paymentId:rawBody`) |
+| `amount_paise` | `integer` | `NOT NULL, CHECK (amount_paise > 0)` | Must equal `payment_orders.amount_paise` at settlement |
 | `status` | `text` | `NOT NULL, CHECK (status IN ('captured','failed','refunded'))` | |
-| `raw_payload_hash` | `text` | `NOT NULL` | SHA-256 of webhook body for audit |
+| `signature_verified` | `boolean` | `NOT NULL DEFAULT false` | true for webhook-verified writes |
+| `raw_event_summary` | `jsonb` | `NOT NULL DEFAULT '{}'::jsonb` | Sanitized summary: event type, gateway IDs, method, `currency`, `amountPaise`; reconciliation rows also carry `reconciliationRequired`, `reconciliationReason`, `existingCapturedTransactionId`, `amountMatchesOrder`, `currencyMatchesOrder`. No secrets/raw PII |
 | `created_at` | `timestamptz` | `NOT NULL DEFAULT now()` | |
+
+**Indexes:** `idx_payment_transactions_order_id` (`order_id`).
+
+**Atomic settlement function (BUG-017, migrations `20261226000001` + `20261226000002`):** `public.process_razorpay_payment_webhook(p_event_type, p_gateway_order_id, p_gateway_payment_id, p_webhook_event_id, p_amount_paise, p_currency, p_raw_event_summary)` is `SECURITY DEFINER`, `SET search_path = ''`, locks the order row `FOR UPDATE`, deduplicates/conflicts on `webhook_event_id`/`gateway_payment_id` first, then validates amount/currency against the order, and in one PostgreSQL transaction records the transaction, marks the order `paid` (or `failed` only from `created`), and inserts an `active` enrollment only when none exists. A captured transaction against an already-`paid` order is durably recorded as a reconciliation-required capture (`reconciliationRequired: true` in `raw_event_summary`, outcome `reconciliation_required`) without modifying the order, enrollment, or progress; a capture on a `refunded` order returns `invalid_state` with no writes. Each new ledger row stores `currency` and `amountPaise` in `raw_event_summary`. Migration `20261226000002` replaces the function with the C1 reconciliation behavior and re-asserts grants without adding tables, columns, or statuses. Execute is revoked from `PUBLIC`/`anon`/`authenticated` and granted only to `service_role`.
+
+**Read-only historical audit (P1-T01-C1):** `tests/db/bug017-reconciliation-audit.sql` is a single `WITH ... SELECT` query over `payment_orders`, `payment_transactions`, `enrollments`, `lessons`, `course_modules`, and `lesson_progress`. It returns one JSON array of findings (order/transaction/student/course UUIDs and payment metadata only) without modifying data; see `docs/remediation/phase-1/P1-T01-C1-final-hardening.md` §7 for the check codes and manual remediation guidance.
 
 #### `community_posts`
 | Column | Type | Constraints / Default | Notes |
@@ -493,3 +523,7 @@ Immutable settlement & webhook event ledger.
 | `created_at` | `timestamptz` | `NOT NULL DEFAULT now()` | |
 
 **Indexes:** `idx_notifications_user_unread` (`user_id`, `is_read`, `created_at DESC`).
+
+## Notification worker
+
+Migration 20261226000006 follows 20261226000005. It keeps notification_outbox and notifications intact and adds a partial processing lease index. Service-role RPCs enqueue_notification_deliveries, notification_delivery_status, claim_notification_outbox_batch, begin_notification_email and finish_notification_delivery handle durable operations with an empty search path. The last function inserts in-app rows and completes processing under the same row lock. Existing notification recipient RLS remains in force. See the [worker report](remediation/phase-2/P2-T07-F1-C1-worker-infrastructure.md).

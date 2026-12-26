@@ -1,0 +1,51 @@
+TestID,Scenario,Filename,TestName,EvidenceType,Status,Notes
+TC-001,Instructor opens Instructor Studio,tests/e2e/course-authoring.spec.ts,instructor course authoring curriculum UI at 360px..1440px,Playwright E2E,PASS,Clean light UI rendered
+TC-002,Instructor views owned courses,tests/e2e/course-authoring.spec.ts,instructor course authoring curriculum UI at 1440px,Playwright E2E,PASS,Course card with level/price/status badges
+TC-003,Empty instructor course list,src/modules/courses/components/InstructorCoursesWorkspace.tsx,empty-courses-state,Source Inspection,VERIFIED_BY_SOURCE,Renders helpful empty state card
+TC-004,Existing course creation with level & status,src/modules/courses/__tests__/course-authoring.test.ts,validates module and lesson schemas,Automated Unit,PASS,createCourseSchema accepts draft/published/level
+TC-005,Selected course context,tests/e2e/course-authoring.spec.ts,instructor course authoring curriculum UI,Playwright E2E,PASS,Curriculum header displays active course title
+TC-006,Switching between courses resets stale panel,src/modules/courses/components/InstructorCoursesWorkspace.tsx,key={c.id} + requestSeqRef,Source Inspection,VERIFIED_BY_SOURCE,Unmounts previous panel and discards stale fetches
+TC-007,Empty curriculum state,tests/e2e/course-authoring.spec.ts,empty-curriculum assertion,Playwright E2E,PASS,Shows prompt to add first module
+TC-008,Valid module creation,tests/e2e/course-authoring.spec.ts,Module 1: Reliability Foundations,Playwright E2E,PASS,Persists and refreshes curriculum
+TC-009,Missing module title rejected,src/modules/courses/__tests__/course-authoring.test.ts,validates module and lesson schemas,Automated Unit,PASS,min(2) enforced
+TC-010,Whitespace-only module title rejected,tests/e2e/course-authoring.spec.ts,create-module-error assertion,Playwright E2E,PASS,Inline error shown
+TC-011,Module ordering validation,src/modules/courses/__tests__/course-authoring.test.ts,validates module and lesson schemas,Automated Unit,PASS,sortOrder < 1 rejected
+TC-012,Multiple module creation & ordering,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,Inserted out of order; returned in sort_order ASC
+TC-013,Duplicate module submission prevention,src/modules/courses/components/InstructorCurriculumPanel.tsx,creatingModule guard,Source Inspection,VERIFIED_BY_SOURCE,Disables submit and returns early
+TC-014,Module list refresh after creation,tests/e2e/course-authoring.spec.ts,instructor course authoring curriculum UI,Playwright E2E,PASS,Calls loadCurriculum on success
+TC-015,Valid lesson creation,tests/e2e/course-authoring.spec.ts,Atomic Settlement Walkthrough,Playwright E2E,PASS,Appears inside target module
+TC-016,Missing lesson title rejected,src/modules/courses/components/InstructorCurriculumPanel.tsx,handleCreateLesson validation,Source Inspection,VERIFIED_BY_SOURCE,min(2) enforced client+server
+TC-017,Invalid lesson configuration rejected,src/modules/courses/__tests__/course-authoring.test.ts,validates module and lesson schemas,Automated Unit,PASS,Video requires playback ID
+TC-018,Lesson associated with correct module,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,module_id FK verified
+TC-019,Deterministic lesson ordering,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,sort_order ASC preserved
+TC-020,Multiple lessons in one module,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,Video + Follow-up Resource in Module One
+TC-021,Lessons across multiple modules,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,Module One and Module Two verified
+TC-022,Supported text/article lesson creation,src/modules/courses/__tests__/course-authoring.test.ts,validates module and lesson schemas,Automated Unit,PASS,Article markdownContent accepted
+TC-023,Supported video lesson configuration,tests/e2e/course-authoring.spec.ts,lesson-playback-id-input mux-play-001,Playwright E2E,PASS,Protected badge displayed
+TC-024,Missing required video reference rejected,src/modules/courses/__tests__/course-authoring.test.ts,validates module and lesson schemas,Automated Unit,PASS,superRefine rejects empty muxPlaybackId
+TC-025,Protected video config rejects signed URLs/tokens,tests/e2e/course-authoring.spec.ts,create-lesson-error assertion,Playwright E2E,PASS,Rejects https/token/m3u8 strings
+TC-026,Existing preview functionality preserved,src/modules/courses/__tests__/course-authoring.test.ts,publishes draft course and preserves protected playback,Automated Unit,PASS,Free preview article unlocked
+TC-027,Course publication workflow,tests/e2e/course-authoring.spec.ts,publish-course-button,Playwright E2E,PASS,Badge transitions draft -> published
+TC-028,Draft course hidden from students,src/modules/courses/__tests__/course-authoring.test.ts,hides draft courses from students,Automated Unit + Real PG,PASS,Returns 404 for student/anon; visible to owner/admin
+TC-029,Published course syllabus,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,Ordered modules and lessons returned
+TC-030,Authorized instructor curriculum access,src/modules/courses/__tests__/course-authoring.test.ts,hides draft courses from students,Automated Unit,PASS,Owner can inspect draft course
+TC-031,Student role restrictions,src/modules/courses/__tests__/course-authoring.test.ts,enforces ownership and role restrictions,Automated Unit,PASS,403 on createCourse
+TC-032,Admin role access preserved,src/modules/courses/__tests__/course-authoring.test.ts,enforces ownership and role restrictions,Automated Unit,PASS,platform_admin allowed on addCourseModule
+TC-033,Course ownership enforcement,src/modules/courses/__tests__/course-authoring.test.ts,enforces ownership and role restrictions,Automated Unit,PASS,Other instructor receives 403
+TC-034,Course-to-module relationship validation,src/modules/courses/__tests__/course-authoring.test.ts,enforces ownership and role restrictions,Automated Unit,PASS,Cross-course module rejected with 404
+TC-035,Module-to-lesson relationship preserved,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,FK enforced in PostgreSQL
+TC-036,Existing student enrollment preserved,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,Active enrollment untouched
+TC-037,Existing learning progress preserved,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,lesson_progress count remains 1 after new lesson
+TC-038,Student curriculum retrieval,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,playbackUrl never inlined
+TC-039,Assignment panel remains accessible,src/modules/courses/components/InstructorCoursesWorkspace.tsx,manage-assignments toggle,Source Inspection,VERIFIED_BY_SOURCE,Renders InstructorAssignmentsPanel
+TC-040,Assignment creation regression,tests/e2e/instructor-assignments.spec.ts,instructor assignment management UI,Playwright E2E,PASS,All 5 viewports passing
+TC-041,Instructor grading regression,tests/e2e/grading-consistency.spec.ts,grading stale submission conflict UX,Playwright E2E,PASS,All tests passing
+TC-042,Loading state,src/modules/courses/components/InstructorCurriculumPanel.tsx,loading state branch,Source Inspection,VERIFIED_BY_SOURCE,Displays Loading curriculum…
+TC-043,API failure and retry control,src/modules/courses/components/InstructorCurriculumPanel.tsx,curriculum-load-error Retry button,Source Inspection,VERIFIED_BY_SOURCE,Calls loadCurriculum on click
+TC-044,Unsaved form preservation on error,src/modules/courses/components/InstructorCurriculumPanel.tsx,catch blocks preserve input state,Source Inspection,VERIFIED_BY_SOURCE,Inputs cleared only on HTTP 2xx
+TC-045,Long module title truncation/wrapping,docs/remediation/phase-2/evidence/P2-T04/course-authoring-360.png,visual inspection 360px,Playwright E2E,PASS,No horizontal overflow
+TC-046,Long lesson content textarea,src/modules/courses/components/InstructorCurriculumPanel.tsx,markdown textarea,Source Inspection,VERIFIED_BY_SOURCE,Responsive scrollable textarea
+TC-047,Keyboard accessible controls,src/modules/courses/components/InstructorCurriculumPanel.tsx,aria-expanded & labels,Source Inspection,VERIFIED_BY_SOURCE,Native buttons and labels with htmlFor
+TC-048,Mobile responsiveness (360px/375px),tests/e2e/course-authoring.spec.ts,scrollWidth <= width,Playwright E2E,PASS,Visually inspected 360px
+TC-049,Desktop responsiveness (768/1024/1440px),tests/e2e/course-authoring.spec.ts,scrollWidth <= width,Playwright E2E,PASS,Visually inspected 1440px
+TC-050,Connected instructor-to-student workflow,src/modules/courses/__tests__/courses.db.test.ts,persists ordered modules & lessons,Real PostgreSQL,PASS,Draft -> modules -> lessons -> progress -> publish -> student retrieve

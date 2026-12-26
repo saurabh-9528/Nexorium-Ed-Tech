@@ -1,0 +1,26 @@
+AC_ID,Requirement,Status,Evidence,SourceFile,RemainingLimitation
+AC-01,Installed hls.js operational,PASS,hls.js@1.7.5 resolved & ran in Chromium,package.json,None
+AC-02,Fixture generation reproducible,PASS,ASCII \uXXXX escapes + UTF-8 no-BOM + normalized /,tests/fixtures/video/generate-hls-fixture.ps1,FFmpeg required on host to re-run
+AC-03,Hindi encoding reproducible,PASS,Visually crisp Devanagari in hls-1440-captions-hi.png,tests/fixtures/video/generated/captions-hi.vtt,None
+AC-04,Actual HLS playback verified,PASS,H.264/AAC testsrc2 decoded (~24s),tests/e2e/adaptive-hls-player.spec.ts,Synthetic fixture only; Mux staging pending
+AC-05,Actual variant switching verified,PASS,Auto -> 720p -> 360p -> Auto; position preserved,tests/e2e/adaptive-hls-lifecycle.spec.ts,None locally
+AC-06,Automatic quality mode operational,PASS,Auto (720p) default from hls.levels,src/modules/enrollments/components/LessonVideoPlayer.tsx,None
+AC-07,Video seeking verified,PASS,Forward seek (12s/14s) & backward seek (4s),tests/e2e/adaptive-hls-lifecycle.spec.ts,None
+AC-08,Protected playback preserved,PASS,RS256 fail-closed 503 + no unsigned fallback,src/modules/courses/__tests__/protected-video-playback.test.ts,EXT-MUX-1/2 staging pending
+AC-09,Authorization renewal verified,PASS,Expired token -> Renew Playback calls backend (2x),tests/e2e/adaptive-hls-renewal.spec.ts,Live Mux expiry staging pending
+AC-10,Position retained during renewal,PASS,Restored near 9s (8..11s) after renewal,tests/e2e/adaptive-hls-renewal.spec.ts,None locally
+AC-11,Durable progress persistence verified,PASS,PG16 migration 000004 + GET/PUT /progress,src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Live Supabase staging pending
+AC-12,Cross-session playback resumes correctly,PASS,Session B clicked Resume (0:12); currentTime 11..15s,tests/e2e/adaptive-hls-resume.spec.ts,Mocked progress API in E2E (DB tested separately)
+AC-13,Cross-device simulation verified,PASS,PG16 service save/retrieve across sessions,src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Live Supabase Auth staging pending
+AC-14,Concurrent progress handling verified,PARTIAL,Update-existing-row preserves completion; no row race test,src/modules/enrollments/repositories/enrollments.repository.ts,Last-writer-wins acceptable for position
+AC-15,Completed lessons preserved,PASS,is_completed & completed_at unchanged on save,src/modules/enrollments/__tests__/lesson-progress.db.test.ts,None
+AC-16,Network recovery verified,PASS,seg_000.ts HTTP 500 recovered (attempts >= 2),tests/e2e/adaptive-hls-lifecycle.spec.ts,None locally
+AC-17,Caption controls verified,PASS,EN/HI showing; Off; hidden when empty,tests/e2e/adaptive-hls-player.spec.ts,Live Mux captions staging pending
+AC-18,Poster and thumbnail status documented,PARTIAL,Optional poster prop exists; Mux storyboards deferred,src/modules/enrollments/components/LessonVideoPlayer.tsx,Provider thumbnail integration future
+AC-19,Player lifecycle cleanup verified,PARTIAL,useEffect cleanup + destroyHls + AbortController,src/modules/enrollments/components/LessonVideoPlayer.tsx,Source inspected only
+AC-20,Required responsive sizes verified,PASS,360px/375px/768px/1024px/1440px/1920px zero overflow,tests/e2e/adaptive-hls-lifecycle.spec.ts,None
+AC-21,TypeScript and ESLint passed,PASS,typecheck exit 0; lint exit 0 (0 warnings),tsconfig.json,None
+AC-22,Production build passed,PASS,62/62 static pages generated in C3 (no app change in C5),package.json,None
+AC-23,Complete database regression passed,PASS,47/47 PG16 tests on 11 migrations (fresh in C4),src/modules/enrollments/__tests__/lesson-progress.db.test.ts,Not re-run in C5 (0 DB changes)
+AC-24,Playwright exited naturally,PASS,All specs exit 0; LISTENING_3000=0,playwright.config.ts,None
+AC-25,Documentation synchronized,PASS,Both CSVs + C5 closure + ISSUE_TRACKER updated,docs/remediation/phase-2/P2-T05-F1-C5-closure.md,None

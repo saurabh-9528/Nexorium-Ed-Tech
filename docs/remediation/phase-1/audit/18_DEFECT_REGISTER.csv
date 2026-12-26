@@ -1,0 +1,15 @@
+FindingID,Task,Priority,Status,Category,FileOrArea,Description
+BUG-017,P1-T01/C1,P1,LOCALLY_VERIFIED,Resolved Defect,supabase/migrations/20261226000001-2,Non-atomic webhook settlement and second-capture reconciliation
+BUG-001,P1-T02,P0,LOCALLY_VERIFIED,Resolved Defect,src/modules/payments/components/PaidCourseCheckout.tsx,Incomplete Razorpay Standard Checkout integration
+BUG-007,P1-T02-F1/C1,High,LOCALLY_VERIFIED,Resolved Defect,supabase/migrations/20261226000003,Payment order concurrency and interrupted-request recovery
+BUG-016,P1-T03,P0,LOCALLY_VERIFIED,Resolved Defect,src/shared/lib/video/mux.adapter.ts,Protected video unsigned fallback and missing playback auth API
+DOC-SYNC-1,P1-T04,P2,OPEN,Documentation,README.md;docs/database-schema.md;docs/api-documentation.md,Outdated test/migration counts and missing 000003/playback/verify/status docs
+P1-T01-CI,P1-T01-C1,P2,OPEN,CI Follow-up,Repository CI,No CI workflow yet for PostgreSQL-backed payment suites and audit scripts
+EXT-RZP-1,P1-T02,P0,PENDING_EXTERNAL,External Verification,Razorpay Staging,Real hosted test-mode checkout and webhook settlement verification
+EXT-RZP-2,P1-T02-F1,P1,PENDING_EXTERNAL,External Verification,Razorpay Staging,Real GET /v1/orders?receipt=... recovery verification
+EXT-DB-1,P1-T01/T02-F1,P0,PENDING_EXTERNAL,Staging Migration,Staging Supabase DB,Apply migrations 000001 -> 000002 -> preflight -> 000003
+EXT-DB-2,P1-T01-C1,P1,PENDING_EXTERNAL,Staging Audit,Staging Supabase DB,Run bug017-reconciliation-audit.sql prior to rollout
+EXT-MUX-1,P1-T03,P0,PENDING_EXTERNAL,External Verification,Mux Dashboard,Verify protected assets use playback_policies=[signed]
+EXT-MUX-2,P1-T03,P0,PENDING_EXTERNAL,External Verification,Mux Staging,Verify real signed playback and expired-token rejection
+BUG-022,P1-T03,P2,DEFERRED,Feature Scope,src/modules/enrollments/components/LessonVideoPlayer.tsx,Full adaptive HLS player/thumbnails/captions/telemetry
+EXT-PROD-1,Release,P0,PENDING_EXTERNAL,Release Gate,Production,Manual production approval and pre-migration backup required

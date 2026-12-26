@@ -15,29 +15,39 @@ export interface AnalyticsRepository {
 export class SupabaseAnalyticsRepository implements AnalyticsRepository {
   async getStudentAnalytics(userId: string): Promise<StudentAnalyticsDTO> {
     const admin = getSupabaseAdminClient();
-    const [{ data: enrollments }, { data: submissions }, { count: certCount }, { data: apps }] =
-      await Promise.all([
-        admin
-          .from("enrollments")
-          .select("progress_percent")
-          .eq("student_id", userId)
-          .in("status", ["active", "completed"]),
-        admin
-          .from("submissions")
-          .select("score")
-          .eq("student_id", userId)
-          .eq("status", "graded")
-          .not("score", "is", null),
-        admin
-          .from("certificates")
-          .select("id", { count: "exact", head: true })
-          .eq("student_id", userId)
-          .eq("status", "issued"),
-        admin
-          .from("opportunity_applications")
-          .select("status")
-          .eq("student_id", userId),
-      ]);
+    const [
+      { data: enrollments, error: enrError },
+      { data: submissions, error: subError },
+      { count: certCount, error: certError },
+      { data: apps, error: appError },
+    ] = await Promise.all([
+      admin
+        .from("enrollments")
+        .select("progress_percent")
+        .eq("student_id", userId)
+        .in("status", ["active", "completed"]),
+      admin
+        .from("submissions")
+        .select("score")
+        .eq("student_id", userId)
+        .eq("status", "graded")
+        .not("score", "is", null),
+      admin
+        .from("certificates")
+        .select("id", { count: "exact", head: true })
+        .eq("student_id", userId)
+        .eq("status", "issued"),
+      admin
+        .from("opportunity_applications")
+        .select("status")
+        .eq("student_id", userId),
+    ]);
+
+    if (enrError || subError || certError || appError) {
+      throw new Error(
+        `Failed to load student analytics: ${(enrError ?? subError ?? certError ?? appError)?.message}`
+      );
+    }
 
     const enrRows = enrollments ?? [];
     const avgProgress =
@@ -77,10 +87,14 @@ export class SupabaseAnalyticsRepository implements AnalyticsRepository {
     collegeId: string
   ): Promise<CollegeAdminAnalyticsDTO> {
     const admin = getSupabaseAdminClient();
-    const { data: students } = await admin
+    const { data: students, error: studentsError } = await admin
       .from("student_profiles")
       .select("user_id, verification_status")
       .eq("college_id", collegeId);
+
+    if (studentsError) {
+      throw new Error(`Failed to load college students: ${studentsError.message}`);
+    }
 
     const rows = students ?? [];
     const verifiedStudentsCount = rows.filter(
@@ -103,17 +117,24 @@ export class SupabaseAnalyticsRepository implements AnalyticsRepository {
       };
     }
 
-    const [{ count: completedCount }, { data: apps }] = await Promise.all([
-      admin
-        .from("enrollments")
-        .select("id", { count: "exact", head: true })
-        .in("student_id", studentIds)
-        .eq("status", "completed"),
-      admin
-        .from("opportunity_applications")
-        .select("status")
-        .in("student_id", studentIds),
-    ]);
+    const [{ count: completedCount, error: completedError }, { data: apps, error: appsError }] =
+      await Promise.all([
+        admin
+          .from("enrollments")
+          .select("id", { count: "exact", head: true })
+          .in("student_id", studentIds)
+          .eq("status", "completed"),
+        admin
+          .from("opportunity_applications")
+          .select("status")
+          .in("student_id", studentIds),
+      ]);
+
+    if (completedError || appsError) {
+      throw new Error(
+        `Failed to load college analytics: ${(completedError ?? appsError)?.message}`
+      );
+    }
 
     const appRows = apps ?? [];
     return {

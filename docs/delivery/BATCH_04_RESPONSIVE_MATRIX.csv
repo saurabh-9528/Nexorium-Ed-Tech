@@ -1,0 +1,11 @@
+viewport,width_px,height_px,homepage_overflow,mobile_nav_tested,evidence_status
+Small Mobile,320,640,false,yes,PASS BY EXECUTION
+Mobile,360,740,false,yes,PASS BY EXECUTION (screenshot: home-360.png)
+iPhone Standard,375,812,false,yes,PASS BY EXECUTION (screenshot: careers-375.png)
+Modern Mobile,390,844,false,yes,PASS BY EXECUTION
+Large Mobile,412,915,false,yes,PASS BY EXECUTION
+Tablet Portrait,768,1024,false,desktop/tablet,PASS BY EXECUTION
+Tablet Landscape,1024,768,false,desktop,PASS BY EXECUTION
+Small Desktop,1280,800,false,desktop,PASS BY EXECUTION
+Desktop,1440,900,false,desktop,PASS BY EXECUTION (screenshot: home-1440.png)
+Large Desktop,1920,1080,false,desktop,PASS BY EXECUTION

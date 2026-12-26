@@ -7,6 +7,8 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: "list",
+  globalSetup: "./tests/e2e/global-setup.ts",
+  globalTeardown: "./tests/e2e/global-teardown.ts",
   use: {
     baseURL: "http://127.0.0.1:3000",
     trace: "on-first-retry",
@@ -17,16 +19,4 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: "npm run start",
-    url: "http://127.0.0.1:3000/api/v1/health",
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-    env: {
-      NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3000",
-      NEXT_PUBLIC_SUPABASE_URL: "https://placeholder-test.supabase.co",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "placeholder-anon-key",
-      SUPABASE_SERVICE_ROLE_KEY: "placeholder-service-role-key",
-    },
-  },
 });

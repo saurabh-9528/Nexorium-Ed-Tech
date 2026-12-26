@@ -3,52 +3,66 @@ import { isSupabaseConfigured } from "@/shared/lib/env";
 import { buildCanonicalUrl } from "@/shared/lib/seo/seo.config";
 import { listPublishedCourses } from "@/modules/courses/services/courses.service";
 
-export const dynamic = "force-dynamic";
+// Cache sitemap output with ISR instead of forcing dynamic generation on every crawl (BUG-011).
+export const revalidate = 3600;
+
+// Stable baseline modification timestamp for static routes (updated on meaningful releases).
+const STATIC_LAST_MODIFIED = new Date("2026-12-27T00:00:00.000Z");
+const SITEMAP_PAGE_SIZE = 100;
+const SITEMAP_MAX_PAGES = 20;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: buildCanonicalUrl("/"),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: "weekly",
       priority: 1.0,
     },
     {
       url: buildCanonicalUrl("/courses"),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: "daily",
       priority: 0.9,
     },
     {
       url: buildCanonicalUrl("/colleges"),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: buildCanonicalUrl("/careers"),
-      lastModified: now,
+      lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: "daily",
       priority: 0.8,
     },
   ];
 
-  let courseRoutes: MetadataRoute.Sitemap = [];
+  const courseRoutes: MetadataRoute.Sitemap = [];
   try {
     if (isSupabaseConfigured()) {
-      const { items } = await listPublishedCourses({ page: 1, limit: 50 });
-      courseRoutes = items.map((course) => ({
-        url: buildCanonicalUrl(`/courses/${course.slug}`),
-        lastModified: new Date(course.updatedAt),
-        changeFrequency: "weekly" as const,
-        priority: 0.85,
-      }));
+      for (let page = 1; page <= SITEMAP_MAX_PAGES; page++) {
+        const { items, total } = await listPublishedCourses({
+          page,
+          limit: SITEMAP_PAGE_SIZE,
+        });
+        for (const course of items) {
+          courseRoutes.push({
+            url: buildCanonicalUrl(`/courses/${course.slug}`),
+            lastModified: new Date(course.updatedAt),
+            changeFrequency: "weekly" as const,
+            priority: 0.85,
+          });
+        }
+        if (items.length < SITEMAP_PAGE_SIZE || courseRoutes.length >= total) {
+          break;
+        }
+      }
     }
-  } catch {
+  } catch (err) {
     // Graceful fallback when DB is unreachable during build or offline environments.
-    courseRoutes = [];
+    console.error("[SITEMAP_COURSE_FETCH_FAILED]", err);
   }
 
   return [...staticRoutes, ...courseRoutes];

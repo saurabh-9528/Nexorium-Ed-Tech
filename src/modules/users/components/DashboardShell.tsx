@@ -1,8 +1,21 @@
 import Link from "next/link";
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import {
+  Award,
+  BarChart3,
+  Bell,
+  BookOpen,
+  Briefcase,
+  ClipboardCheck,
+  FolderGit2,
+  GraduationCap,
+  MessageSquare,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
 import {
   Card,
   CardContent,
@@ -17,6 +30,9 @@ interface DashboardShellProps {
   context: AuthenticatedContext;
   hasVerifiedStudentProfile: boolean;
 }
+
+const tileClass =
+  "flex items-center gap-3 rounded-xl border border-[#E7E5E4] bg-white px-4 py-3 text-sm font-medium text-[#1C1917] transition-colors hover:border-[#047857]/40 hover:bg-[#ECFDF5] hover:text-[#065F46]";
 
 export function DashboardShell({
   context,
@@ -40,170 +56,173 @@ export function DashboardShell({
     (context.activeRoles.includes("college_admin") && Boolean(context.partnerCollegeId));
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-8">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E7E5E4] pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Nexorium Ed Tech
+          <h1 className="text-2xl font-bold tracking-tight text-[#1C1917]">
+            Welcome back, {context.profile.fullName}
           </h1>
-          <p className="text-sm text-slate-600">
-            Welcome, {context.profile.fullName}
+          <p className="mt-1 text-sm text-[#57534E]">
+            Authoritative workspace tailored to your active roles.
           </p>
         </div>
         <LogoutButton />
-      </header>
-
-      <div className="space-y-6">
-        {isStudent && !hasVerifiedStudentProfile && (
-          <Alert variant="warning">
-            <div className="flex items-start gap-3">
-              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
-              <div>
-                <AlertTitle>College verification pending</AlertTitle>
-                <AlertDescription className="space-y-3">
-                  <p>
-                    Your student account is active, but college verification has not been
-                    completed yet. Paid course enrollments, certificates, internships, and
-                    placement applications unlock after verification.
-                  </p>
-                  <Link href="/dashboard/onboarding" className="inline-block">
-                    <Button size="sm">Complete College Verification</Button>
-                  </Link>
-                </AlertDescription>
-              </div>
-            </div>
-          </Alert>
-        )}
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-emerald-600" />
-              Account &amp; Role Overview
-            </CardTitle>
-            <CardDescription>
-              Authoritative server-verified identity and role assignments.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-medium uppercase text-slate-500">Email</p>
-              <p className="mt-1 text-sm text-slate-900">{context.email}</p>
-            </div>
-            <div>
-              <p className="text-xs font-medium uppercase text-slate-500">Account Status</p>
-              <div className="mt-1">
-                <Badge
-                  variant={
-                    context.profile.accountStatus === "active" ? "success" : "warning"
-                  }
-                >
-                  {context.profile.accountStatus}
-                </Badge>
-              </div>
-            </div>
-            <div>
-              <p className="text-xs font-medium uppercase text-slate-500">Active Roles</p>
-              <div className="mt-1 flex flex-wrap gap-2">
-                {context.activeRoles.map((role) => (
-                  <Badge key={role} variant="secondary">
-                    {role}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-            {context.partnerCollegeId && (
-              <div>
-                <p className="text-xs font-medium uppercase text-slate-500">
-                  Partner College Tenant
-                </p>
-                <p className="mt-1 font-mono text-xs text-slate-700">
-                  {context.partnerCollegeId}
-                </p>
-              </div>
-            )}
-            <div className="flex flex-wrap gap-2 sm:col-span-2">
-              <Link href="/courses">
-                <Button variant="outline" size="sm">
-                  Browse Courses
-                </Button>
-              </Link>
-              {isStudent && (
-                <>
-                  <Link href="/dashboard/courses">
-                    <Button variant="outline" size="sm">
-                      My Learning
-                    </Button>
-                  </Link>
-                  <Link href="/dashboard/certificates">
-                    <Button variant="outline" size="sm">
-                      My Certificates
-                    </Button>
-                  </Link>
-                </>
-              )}
-              {isInstructorOrAdmin && (
-                <Link href="/dashboard/instructor/courses">
-                  <Button variant="outline" size="sm">
-                    Instructor Studio
-                  </Button>
-                </Link>
-              )}
-              <Link href="/dashboard/projects">
-                <Button variant="outline" size="sm">
-                  Projects
-                </Button>
-              </Link>
-              <Link href="/dashboard/internships">
-                <Button variant="outline" size="sm">
-                  Internships
-                </Button>
-              </Link>
-              <Link href="/dashboard/placements">
-                <Button variant="outline" size="sm">
-                  Placements
-                </Button>
-              </Link>
-              <Link href="/dashboard/community">
-                <Button variant="outline" size="sm">
-                  Community
-                </Button>
-              </Link>
-              <Link href="/dashboard/notifications">
-                <Button variant="outline" size="sm">
-                  Notifications
-                </Button>
-              </Link>
-              <Link href="/dashboard/analytics">
-                <Button variant="outline" size="sm">
-                  Analytics
-                </Button>
-              </Link>
-              {isPartnerOrAdmin && (
-                <Link href="/dashboard/partner">
-                  <Button variant="outline" size="sm">
-                    Partner Portal
-                  </Button>
-                </Link>
-              )}
-              {isVerifierAdmin && (
-                <Link href="/dashboard/admin/verifications">
-                  <Button variant="outline" size="sm">
-                    Verification Review Workspace
-                  </Button>
-                </Link>
-              )}
-              {isPlatformOrSuperAdmin && (
-                <Link href="/dashboard/admin/audit-logs">
-                  <Button variant="outline" size="sm">
-                    Audit Logs
-                  </Button>
-                </Link>
-              )}
-            </div>
-          </CardContent>
-        </Card>
       </div>
+
+      {isStudent && !hasVerifiedStudentProfile && (
+        <Alert variant="warning">
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div className="space-y-2">
+              <AlertTitle>College verification pending</AlertTitle>
+              <AlertDescription className="space-y-3">
+                <p>
+                  Your student account is active, but college verification has not been
+                  completed yet. Paid course enrollments, certificates, internships, and
+                  placement applications unlock after verification.
+                </p>
+                <Link
+                  href="/dashboard/onboarding"
+                  className="inline-flex h-9 items-center justify-center rounded-lg bg-[#047857] px-4 text-xs font-semibold text-white hover:bg-[#065F46]"
+                >
+                  Complete College Verification
+                </Link>
+              </AlertDescription>
+            </div>
+          </div>
+        </Alert>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-[#047857]" aria-hidden="true" />
+            Account &amp; Role Overview
+          </CardTitle>
+          <CardDescription>
+            Server-verified identity and assigned access boundaries.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-[#6B7280]">Email</p>
+            <p className="mt-1 text-sm font-medium text-[#1C1917]">{context.email}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-[#6B7280]">Account Status</p>
+            <div className="mt-1">
+              <Badge
+                variant={
+                  context.profile.accountStatus === "active" ? "success" : "warning"
+                }
+              >
+                {context.profile.accountStatus}
+              </Badge>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-[#6B7280]">Active Roles</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {context.activeRoles.map((role) => (
+                <Badge key={role} variant="secondary">
+                  {role}
+                </Badge>
+              ))}
+            </div>
+          </div>
+          {context.partnerCollegeId && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <p className="text-xs font-medium uppercase tracking-wide text-[#6B7280]">
+                Partner College Tenant
+              </p>
+              <p className="mt-1 font-mono text-xs text-[#57534E]">
+                {context.partnerCollegeId}
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <section aria-labelledby="workspace-actions-heading" className="space-y-3">
+        <h2
+          id="workspace-actions-heading"
+          className="text-sm font-semibold uppercase tracking-wider text-[#57534E]"
+        >
+          Workspace Modules
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Link href="/courses" className={tileClass}>
+            <BookOpen className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            Browse Courses
+          </Link>
+          {isStudent && (
+            <>
+              <Link href="/dashboard/courses" className={tileClass}>
+                <GraduationCap className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                My Learning
+              </Link>
+              <Link href="/dashboard/certificates" className={tileClass}>
+                <Award className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
+                My Certificates
+              </Link>
+            </>
+          )}
+          {isInstructorOrAdmin && (
+            <Link href="/dashboard/instructor/courses" className={tileClass}>
+              <BookOpen className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+              Instructor Studio
+            </Link>
+          )}
+          <Link href="/dashboard/projects" className={tileClass}>
+            <FolderGit2 className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            Projects
+          </Link>
+          <Link href="/dashboard/internships" className={tileClass}>
+            <Briefcase className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            Internships
+          </Link>
+          <Link href="/dashboard/placements" className={tileClass}>
+            <Briefcase className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            Placements
+          </Link>
+          <Link href="/dashboard/community" className={tileClass}>
+            <MessageSquare className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            Community &amp; Q&amp;A
+          </Link>
+          <Link href="/dashboard/notifications" className={tileClass}>
+            <Bell className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            Notifications
+          </Link>
+          <Link href="/dashboard/analytics" className={tileClass}>
+            <BarChart3 className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            Analytics
+          </Link>
+          {isPartnerOrAdmin && (
+            <Link href="/dashboard/partner" className={tileClass}>
+              <Briefcase className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
+              Partner Portal
+            </Link>
+          )}
+          {isVerifierAdmin && (
+            <Link href="/dashboard/admin/verifications" className={tileClass}>
+              <ClipboardCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+              Verification Reviews
+            </Link>
+          )}
+          {isPlatformOrSuperAdmin && (
+            <>
+              <Link href="/dashboard/admin/users" className={tileClass}>
+                <Users className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                User Administration
+              </Link>
+              <Link href="/dashboard/admin/audit-logs" className={tileClass}>
+                <Shield className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                Audit Logs
+              </Link>
+            </>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
