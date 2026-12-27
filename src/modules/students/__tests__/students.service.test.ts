@@ -11,6 +11,7 @@ import type { CollegeDTO } from "@/modules/colleges/types/colleges.types";
 import type { StudentsRepository } from "@/modules/students/repositories/students.repository";
 import type { StudentProfileDTO } from "@/modules/students/types/students.types";
 import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 const partnerCollege: CollegeDTO = {
   id: "col-a",
@@ -219,6 +220,7 @@ describe("students.service", () => {
         collegesRepo: makeCollegesRepo(nonPartnerCollege),
         rateLimiter: new InMemoryRateLimiter(),
         audit: vi.fn(),
+        notificationDeps: createNotificationTestDeps().deps,
       }
     );
 

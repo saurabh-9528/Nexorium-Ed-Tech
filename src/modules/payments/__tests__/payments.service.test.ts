@@ -12,6 +12,7 @@ import type {
   PaymentWebhookProcessingResult,
   ProcessPaymentWebhookParams,
 } from "@/modules/payments/types/payments.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 function makeStudent(id = "student-1"): AuthenticatedContext {
   return {
@@ -207,6 +208,7 @@ describe("payments.service", () => {
       repo: makeRepo({ processWebhookEvent: processSpy }),
       gateway,
       audit: auditSpy,
+      notificationDeps: createNotificationTestDeps().deps,
     });
 
     expect(result).toEqual({
@@ -272,6 +274,7 @@ describe("payments.service", () => {
       repo: makeRepo({ processWebhookEvent: processSpy }),
       gateway,
       audit: auditSpy,
+      notificationDeps: createNotificationTestDeps().deps,
     };
 
     const first = await handleRazorpayWebhook(rawBody, sig, meta, deps);
@@ -307,6 +310,7 @@ describe("payments.service", () => {
       repo: makeRepo({ processWebhookEvent: processSpy }),
       gateway,
       audit: auditSpy,
+      notificationDeps: createNotificationTestDeps().deps,
     });
 
     expect(result).toEqual({
@@ -345,6 +349,7 @@ describe("payments.service", () => {
       repo: makeRepo({ processWebhookEvent: processSpy }),
       gateway,
       audit: auditSpy,
+      notificationDeps: createNotificationTestDeps().deps,
     };
 
     try {
@@ -517,6 +522,7 @@ describe("payments.service", () => {
       repo: makeRepo({ processWebhookEvent: processSpy }),
       gateway,
       audit: auditSpy,
+      notificationDeps: createNotificationTestDeps().deps,
     };
 
     await expect(handleRazorpayWebhook(rawBody, sig, meta, deps)).rejects.toThrow(
@@ -555,6 +561,7 @@ describe("payments.service", () => {
       repo: makeRepo({ processWebhookEvent: processSpy }),
       gateway,
       audit: auditSpy,
+      notificationDeps: createNotificationTestDeps().deps,
     });
 
     expect(result).toEqual({
@@ -588,6 +595,7 @@ describe("payments.service", () => {
       repo: makeRepo({ processWebhookEvent: processSpy }),
       gateway,
       audit: auditSpy,
+      notificationDeps: createNotificationTestDeps().deps,
     };
 
     const failedBody = buildWebhookBody({

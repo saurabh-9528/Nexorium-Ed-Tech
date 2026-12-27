@@ -104,7 +104,7 @@ export function PublicCareersDirectory({
     (opportunities ?? []).filter((o) => o.opportunityType === "placement");
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+    <main id="main-content" className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">
@@ -137,6 +137,6 @@ export function PublicCareersDirectory({
         emptyCopy="No active placement drives at the moment. Register to get notified when new partner roles open."
         testIdPrefix="careers-placements"
       />
-    </div>
+    </main>
   );
 }

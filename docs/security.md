@@ -20,6 +20,7 @@ All browser inputs—JSON bodies, query parameters, URL slugs, headers, and loca
 - **Identity Provider:** Supabase Auth manages password hashing (bcrypt/argon2), email confirmation, and JWT issuance.
 - **HTTP-Only Secure Cookies:** Web sessions are stored in `HttpOnly`, `Secure`, `SameSite=Lax` cookies managed via `@supabase/ssr`. Tokens are never stored in `localStorage` or `sessionStorage`.
 - **Session Verification:** Server routes and Server Components must call `supabase.auth.getUser()` (which validates the JWT against Supabase Auth) rather than trusting `getSession()` cookie data alone.
+- **Proxy Session Refresh:** Root `src/proxy.ts` (Next.js 16 Proxy convention) validates Supabase sessions via `auth.getUser()`, refreshes SSR cookies, redirects anonymous `/dashboard/*` requests to `/login?next=...`, and redirects authenticated users away from `/login`, `/register`, and `/forgot-password`. Proxy checks are optimistic; role and tenant authorization remains enforced server-side by API guards and PostgreSQL RLS.
 - **Account Recovery:** Password reset flows use short-lived, single-use signed tokens delivered via email. Resetting a password invalidates active refresh tokens.
 - **Rate Limiting:** Sliding-window rate limits (IP + account/email key) are enforced on:
   - `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/recover`
@@ -69,11 +70,11 @@ A typed college name or roll number is **never** treated as proof of enrollment.
 Applies to student ID proofs (`student_profiles.id_proof_storage_path`), assignment submissions (`submissions.file_storage_path`), and resumes (`applications.resume_storage_path`).
 
 - **Private Buckets Only:** All sensitive documents are stored in private Supabase Storage buckets (`id-proofs`, `submissions`, `resumes`). Public bucket URLs are strictly forbidden.
-- **Size & Extension Limits:**
-  - ID Proofs: Max `5 MB`, allowed types: `image/jpeg`, `image/png`, `application/pdf`.
+- **Size & Extension Limits (matching `src/shared/lib/file-validation.ts`):**
+  - ID Proofs: Max `5 MB`, allowed types: `application/pdf`, `image/jpeg`, `image/png`, `image/webp`.
   - Resumes: Max `5 MB`, allowed type: `application/pdf`.
-  - Submissions: Max `25 MB`, allowed types: `application/pdf`, `application/zip`.
-- **MIME + Magic-Byte Validation:** The server inspects actual file magic bytes (e.g., `%PDF-`, `\xFF\xD8\xFF`, `\x89PNG`)—never trusting the client-supplied `Content-Type` header or filename extension.
+  - Assignment Submissions: Max `10 MB`, allowed types: `application/pdf`, `application/zip` (incl. `application/x-zip-compressed`), `image/jpeg`, `image/png`, `text/plain`, `application/json`, `text/markdown`.
+- **MIME + Magic-Byte Validation:** For binary formats (PDF, JPEG, PNG, WebP, ZIP), the server inspects actual file magic bytes (e.g., `%PDF-`, `\xFF\xD8\xFF`, `\x89PNG`, `RIFF....WEBP`, `PK`)—never trusting the client-supplied `Content-Type` header or filename extension. Text-based submissions reject null bytes (`0x00`) and are served from private buckets as attachments (never rendered as HTML).
 - **Executable & Script Blocking:** `.exe`, `.sh`, `.bat`, `.js`, `.html`, `.svg` (XSS vector), and macro-enabled Office files are blocked.
 - **UUID Renaming:** Uploaded files are renamed to `<domain>/<user_id>/<uuid>.<ext>` to prevent path traversal (`../`) and filename collisions.
 - **Short-Lived Signed URLs:** Authorized viewers receive time-limited signed URLs (e.g., 60–120 seconds TTL) generated on the server after RBAC checks pass.

@@ -2,19 +2,20 @@
 
 Pan-India EdTech platform connecting students from partner, non-partner, and unlisted colleges with structured HLS video courses, graded assignments, mentored team projects, verifiable certificates, internships, and placements.
 
-> **Delivery Status (2026-12-27):** Locally verified across Batches 01–04 (**16 migrations**, **63 routes**, clean TypeScript, ESLint, production build, PostgreSQL 16 integration suites, and Playwright E2E). **Production deployment is NOT yet authorized** — live provider verification (`EXT-RZP-1/2`, `EXT-MUX-1/2`, `EXT-DB-1/2`, `EXT-PROD-1`, `RESEND_API_KEY`, `BUG-015`, `DEP-AUDIT-1`) remains open in [`docs/delivery/OUTSTANDING_REQUIREMENTS.md`](docs/delivery/OUTSTANDING_REQUIREMENTS.md).
+> **Delivery Status (2026-12-27):** Locally verified across Batches 01–05 & QA-FIX-01 (**16 migrations**, **27 `page.tsx` routes**, **72 `route.ts` files** — 71 `/api/*` + 1 `/auth/callback`). **Production deployment is NOT yet authorized** — live provider verification (`EXT-RZP-1/2`, `EXT-MUX-1/2`, `EXT-DB-1/2`, `EXT-PROD-1`, `RESEND_API_KEY`, `BUG-015`, `DEP-AUDIT-1`) remains open in [`docs/delivery/OUTSTANDING_REQUIREMENTS.md`](docs/delivery/OUTSTANDING_REQUIREMENTS.md).
 
 ## Technology Stack
 
-- **Framework:** Next.js 15 (App Router), React 19, TypeScript 5.8
-- **Styling:** Tailwind CSS v4 with custom Emerald/Stone design tokens (`src/app/globals.css`)
-- **Validation:** Zod 3
+- **Framework:** Next.js `16.5.3` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9.3`
+- **Styling:** Tailwind CSS `4.3.5` with custom Emerald/Stone design tokens (`src/app/globals.css`)
+- **Validation:** Zod `4.6.7`
 - **Database & Auth:** Supabase (PostgreSQL 16, Row-Level Security, Storage)
 - **Payments:** Razorpay Standard Checkout + atomic PostgreSQL settlement RPCs
-- **Video:** Mux signed playback (`RS256` JWT) + `hls.js` adaptive HLS player with durable resume
+- **Video:** Mux signed playback (`RS256` JWT) + `hls.js@1.7.5` adaptive HLS player with durable resume
 - **Email & Notifications:** PostgreSQL transactional outbox, worker route, reconciliation RPC, Resend adapter (15 templates)
-- **Rate Limiting:** Upstash Redis (in-memory fallback in local dev)
-- **Testing:** Vitest 3, disposable PostgreSQL 16 suites, Playwright Chromium E2E
+- **Rate Limiting:** Upstash Redis (bounded in-memory fallback with lazy expiry eviction in local dev)
+- **Testing:** Vitest `5.1.2`, disposable PostgreSQL 16 suites, Playwright `1.65.2` Chromium E2E, ESLint `9.39.5`
+- **Runtime:** Node.js `22+` (CI uses Node `22`; verified locally on Node `24.12.0`)
 
 ## Setup & Local Development
 
@@ -51,6 +52,25 @@ npm test
 npm run build
 npm run test:e2e -- --workers=2
 ```
+
+### Synthetic HLS Test Fixtures
+
+Real adaptive HLS browser tests (`tests/e2e/adaptive-hls-*.spec.ts` and the full Playwright run) use local-only synthetic media under `tests/fixtures/video/generated/` (gitignored; never commit generated media). FFmpeg and FFprobe must be installed on `PATH` (or configured with `HLS_FFMPEG_PATH` / `HLS_FFPROBE_PATH`):
+
+- Windows: `winget install --id Gyan.FFmpeg -e --scope user` (or `choco install ffmpeg`)
+- Ubuntu/Debian: `sudo apt-get update && sudo apt-get install -y ffmpeg`
+- macOS: `brew install ffmpeg`
+
+The bundled `ffmpeg` package must provide the `libx264` and `aac` encoders. Manage the fixture with the cross-platform Node.js tooling:
+
+```bash
+npm run fixtures:hls:generate   # generate 24s 360p/720p HLS + English/Hindi WebVTT via FFmpeg
+npm run fixtures:hls:verify     # validate playlists, segments, captions, and FFprobe metadata
+npm run fixtures:hls:prepare    # reuse valid fixtures, or recover missing/corrupt ones via staging
+npm run test:e2e:hls            # run only the adaptive HLS Playwright specs
+```
+
+`npm run test:e2e` invokes `fixtures:hls:prepare` once automatically in Playwright global setup before workers start (valid fixtures are reused without re-encoding; unrelated non-HLS browser subsets skip FFmpeg). The legacy `tests/fixtures/video/generate-hls-fixture.ps1` script is retained as a thin compatibility wrapper around the same Node.js generator.
 
 DB-backed Vitest suites (`*.db.test.ts`) require a disposable loopback PostgreSQL 16 database (`NEXORIUM_TEST_DATABASE_URL`, `NEXORIUM_PSQL_PATH`, and dedicated flags `NEXORIUM_ISOLATED_OUTBOX=1` / `NEXORIUM_EVENT_INTEGRATION=1` for isolated notification suites).
 

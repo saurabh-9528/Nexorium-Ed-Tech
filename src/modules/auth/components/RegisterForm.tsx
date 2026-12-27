@@ -72,7 +72,7 @@ export function RegisterForm() {
           </span>
           Nexorium Ed Tech
         </div>
-        <CardTitle>Create your Nexorium account</CardTitle>
+        <CardTitle as="h1">Create your Nexorium account</CardTitle>
         <CardDescription>
           Register to begin your verified pan-India student or learner journey.
         </CardDescription>

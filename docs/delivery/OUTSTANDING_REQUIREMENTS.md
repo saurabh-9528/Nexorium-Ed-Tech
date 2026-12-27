@@ -31,6 +31,9 @@
 | :--- | :--- | :--- | :--- |
 | `P1-T01-CI` | P2 | Add CI workflow for PostgreSQL 16 test suites & read-only reconciliation audit | Locally Implemented (`.github/workflows/ci.yml`) — Pending first GitHub Actions run |
 | `DEP-AUDIT-1` | P1 | Triage 6 reported `npm audit` vulnerabilities (do **not** run `npm audit fix --force`) | External Verification Required (offline sandbox `ENOTFOUND registry.npmjs.org`) |
+| `QA-BUG-001` | P1 | Validate Report-Only CSP logs on staging and switch `Content-Security-Policy-Report-Only` to enforced `Content-Security-Policy` | Locally Implemented (Report-Only) — Pending Staging Validation |
+| `QA-BUG-011` | P2 | Prune extraneous `@img/sharp-wasm32` & `@emnapi/runtime` via online `npm ci`; `middleware.ts` -> `proxy.ts` completed in BUG-004; `vitest.config.ts` -> `vitest.config.mts` completed in BUG-006 | Partially Completed (Proxy and Vitest ESM config migrated); online `npm ci` prune remains pending |
+| `QA-BUG-017` | P3 | Replace silent `.catch(() => ...)` fallbacks on secondary dashboard loaders (`community`, `courses`, `notifications`) with structured logging/error banners | Open (Low Observability Debt) |
 
 ## 4. Founder / Product Decisions Pending
 

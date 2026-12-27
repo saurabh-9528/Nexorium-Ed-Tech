@@ -65,7 +65,7 @@ export default async function DashboardPlacementsPage() {
       )}
 
       <OpportunitiesBoard
-        title="Placements &amp; Campus Drives"
+        title="Placements & Campus Drives"
         subtitle="Pan-India and campus-exclusive full-time placement opportunities."
         opportunityType="placement"
         initialOpportunities={opportunities}

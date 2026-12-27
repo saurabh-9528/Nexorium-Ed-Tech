@@ -215,7 +215,8 @@ export function validateAssignmentSubmissionBuffer(
     };
   }
 
-  // Text-based formats: block null bytes (binary executables) and script tags
+  // Text-based formats: block null bytes (binary payloads).
+  // Uploaded submissions are served from private buckets as attachments, never rendered as HTML.
   if (buffer.includes(0x00)) {
     throw new ApiError(400, "VALIDATION_ERROR", "Binary content is not allowed in text submissions.");
   }

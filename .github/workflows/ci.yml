@@ -119,7 +119,28 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - name: Install or verify FFmpeg and FFprobe
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+      - name: Verify required FFmpeg encoders
+        run: |
+          encoders="$(ffmpeg -hide_banner -encoders)"
+          for encoder in libx264 aac; do
+            if ! printf '%s\n' "$encoders" | grep -E "[[:space:]]${encoder}[[:space:]]" >/dev/null; then
+              echo "::error::Required FFmpeg encoder '${encoder}' is unavailable."
+              exit 1
+            fi
+          done
       - run: npx playwright install --with-deps chromium
+      - name: Prepare synthetic HLS test fixtures
+        run: npm run fixtures:hls:prepare
+      - name: Verify synthetic HLS test fixtures
+        run: npm run fixtures:hls:verify
       - run: npm run build
       - run: npm run test:e2e -- --workers=2
       - uses: actions/upload-artifact@v4

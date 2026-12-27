@@ -10,6 +10,7 @@ import type {
   ProjectMemberDTO,
   ProjectMilestoneDTO,
 } from "@/modules/projects/types/projects.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 function makeActor(id: string, role: "student" | "mentor"): AuthenticatedContext {
   return {
@@ -90,6 +91,7 @@ describe("projects.service", () => {
     const first = await joinProjectTeam(makeActor("stu-1", "student"), "proj-1", meta, {
       repo: makeRepo([]),
       audit: vi.fn(),
+      notificationDeps: createNotificationTestDeps().deps,
     });
     expect(first.roleInTeam).toBe("lead");
 
@@ -163,7 +165,11 @@ describe("projects.service", () => {
       "approved",
       "Clean architecture",
       meta,
-      { repo: makeRepo(), audit }
+      {
+        repo: makeRepo(),
+        audit,
+        notificationDeps: createNotificationTestDeps().deps,
+      }
     );
     expect(reviewed.status).toBe("approved");
     expect(audit).toHaveBeenCalledOnce();

@@ -15,6 +15,7 @@ import type { CoursesRepository } from "@/modules/courses/repositories/courses.r
 import type { CourseDTO } from "@/modules/courses/types/courses.types";
 import type { AuthenticatedContext, RequestMeta } from "@/modules/auth/types/auth.types";
 import { MuxVideoStreamingProvider } from "@/shared/lib/video/mux.adapter";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 const meta: RequestMeta = { ipAddress: "127.0.0.1", userAgent: "vitest" };
 
@@ -298,7 +299,12 @@ describe("BUG-024 course authoring & curriculum management", () => {
         ],
       }),
     });
-    const deps = { repo, videoProvider: new MuxVideoStreamingProvider(), audit: vi.fn() };
+    const deps = {
+      repo,
+      videoProvider: new MuxVideoStreamingProvider(),
+      audit: vi.fn(),
+      notificationDeps: createNotificationTestDeps().deps,
+    };
 
     const published = await updateCourse(owner, "course-1", { status: "published" }, meta, deps);
     expect(published.status).toBe("published");

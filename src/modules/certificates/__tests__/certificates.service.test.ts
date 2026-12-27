@@ -7,6 +7,7 @@ import {
 import type { CertificatesRepository } from "@/modules/certificates/repositories/certificates.repository";
 import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
 import type { CertificateDTO } from "@/modules/certificates/types/certificates.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 function makeContext(
   id: string,
@@ -135,6 +136,7 @@ describe("certificates.service", () => {
         repo: makeRepo(),
         rateLimiter: new InMemoryRateLimiter(),
         audit,
+        notificationDeps: createNotificationTestDeps().deps,
       }
     );
 

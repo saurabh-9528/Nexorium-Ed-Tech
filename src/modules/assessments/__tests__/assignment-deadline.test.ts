@@ -9,6 +9,7 @@ import type { AssessmentsRepository } from "@/modules/assessments/repositories/a
 import type { AssignmentDTO, SubmissionDTO } from "@/modules/assessments/types/assessments.types";
 import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
 import { createAssignmentSchema } from "@/modules/assessments/schemas/assessments.schema";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 const meta = { ipAddress: "127.0.0.1", userAgent: "vitest" };
 const PDF_BUFFER = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF");
@@ -145,6 +146,7 @@ describe("BUG-025 submitAssignment server-side enforcement", () => {
   it("TC-001/TC-002: allows submission before and exactly at the deadline", async () => {
     const due = "2026-12-26T12:00:00.000Z";
     const repo = makeRepo({ getAssignmentById: async () => makeAssignment({ dueAt: due }) });
+    const notificationDeps = createNotificationTestDeps().deps;
 
     const before = await submitAssignment(
       student,
@@ -152,7 +154,12 @@ describe("BUG-025 submitAssignment server-side enforcement", () => {
       { submissionText: "Before deadline" },
       meta,
       null,
-      { repo, audit: vi.fn(), now: () => new Date("2026-12-26T11:59:59.999Z") }
+      {
+        repo,
+        audit: vi.fn(),
+        now: () => new Date("2026-12-26T11:59:59.999Z"),
+        notificationDeps,
+      }
     );
     expect(before.submittedAt).toBe("2026-12-26T11:59:59.999Z");
 
@@ -162,7 +169,12 @@ describe("BUG-025 submitAssignment server-side enforcement", () => {
       { submissionText: "Exact deadline" },
       meta,
       null,
-      { repo, audit: vi.fn(), now: () => new Date(due) }
+      {
+        repo,
+        audit: vi.fn(),
+        now: () => new Date(due),
+        notificationDeps,
+      }
     );
     expect(exact.submittedAt).toBe(due);
   });
@@ -218,7 +230,12 @@ describe("BUG-025 submitAssignment server-side enforcement", () => {
       { submissionText: "Resubmitted on time" },
       meta,
       null,
-      { repo, audit: vi.fn(), now: () => new Date("2026-12-26T11:30:00.000Z") }
+      {
+        repo,
+        audit: vi.fn(),
+        now: () => new Date("2026-12-26T11:30:00.000Z"),
+        notificationDeps: createNotificationTestDeps().deps,
+      }
     );
     expect(ok.fileStoragePath).toBe("student-1/old.pdf");
 
@@ -252,6 +269,7 @@ describe("BUG-025 submitAssignment server-side enforcement", () => {
       repo,
       audit: vi.fn(),
       now,
+      notificationDeps: createNotificationTestDeps().deps,
     });
     expect(res.submissionText).toBe("After extend");
 

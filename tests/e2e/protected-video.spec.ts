@@ -36,7 +36,7 @@ for (const width of [360, 375, 768, 1024, 1440]) {
       if (url.pathname === "/video-fixture") {
         return route.fulfill({
           contentType: "text/html",
-          body: '<meta charset="utf-8"><main class="p-6 max-w-2xl mx-auto space-y-4"><p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">SYNTHETIC LOCAL UI VERIFICATION â€” NOT MUX-HOSTED PLAYBACK</p><h1 class="text-lg font-semibold">Protected Lesson: Async Patterns</h1><div id="player"></div></main>',
+          body: '<meta charset="utf-8"><main class="p-6 max-w-2xl mx-auto space-y-4"><p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">SYNTHETIC LOCAL UI VERIFICATION — NOT MUX-HOSTED PLAYBACK</p><h1 class="text-lg font-semibold">Protected Lesson: Async Patterns</h1><div id="player"></div></main>',
         });
       }
       if (url.pathname.endsWith("/playback")) {

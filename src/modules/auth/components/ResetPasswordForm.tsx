@@ -56,7 +56,7 @@ export function ResetPasswordForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle>Set a new password</CardTitle>
+        <CardTitle as="h1">Set a new password</CardTitle>
         <CardDescription>
           Choose a strong password for your Nexorium Ed Tech account.
         </CardDescription>

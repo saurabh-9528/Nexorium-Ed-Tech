@@ -9,9 +9,13 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "notifications:process": "vite-node --config vitest.config.ts tests/db/process-notifications.ts",
+    "notifications:process": "vite-node --config vitest.config.mts tests/db/process-notifications.ts",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:hls": "playwright test tests/e2e/adaptive-hls-player.spec.ts tests/e2e/adaptive-hls-lifecycle.spec.ts tests/e2e/adaptive-hls-renewal.spec.ts tests/e2e/adaptive-hls-resume.spec.ts",
+    "fixtures:hls:generate": "node scripts/generate-hls-fixture.mjs",
+    "fixtures:hls:verify": "node scripts/verify-hls-fixture.mjs",
+    "fixtures:hls:prepare": "node scripts/prepare-hls-fixture.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

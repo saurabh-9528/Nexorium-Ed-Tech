@@ -45,32 +45,32 @@ export function PublicCertificateVerifyView({
             };
 
     return (
-      <div className="mx-auto max-w-xl px-6 py-16">
+      <main id="main-content" className="mx-auto max-w-xl px-6 py-16">
         <Alert
           variant={resolvedError === "not_found" ? "destructive" : "default"}
           data-testid={`certificate-error-${resolvedError}`}
         >
           <div className="flex items-start gap-2">
-            <ShieldAlert className="mt-0.5 h-5 w-5" />
+            <ShieldAlert className="mt-0.5 h-5 w-5" aria-hidden="true" />
             <div>
-              <AlertTitle>{copy.title}</AlertTitle>
+              <AlertTitle as="h1">{copy.title}</AlertTitle>
               <AlertDescription>{copy.description}</AlertDescription>
             </div>
           </div>
         </Alert>
-      </div>
+      </main>
     );
   }
 
   const isIssued = record.status === "issued";
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-16">
+    <main id="main-content" className="mx-auto max-w-2xl px-6 py-16">
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-amber-600" />
+            <CardTitle as="h1" className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-amber-600" aria-hidden="true" />
               Nexorium Certificate Verification
             </CardTitle>
             <Badge variant={isIssued ? "success" : "destructive"}>
@@ -147,6 +147,6 @@ export function PublicCertificateVerifyView({
           )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

@@ -9,6 +9,7 @@ import type {
   SubmissionDTO,
 } from "@/modules/assessments/types/assessments.types";
 import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 const sampleAssignment: AssignmentDTO = {
   id: "asg-1",
@@ -132,7 +133,11 @@ describe("assessments.service", () => {
       "sub-1",
       { status: "graded", score: 92, feedback: "Well structured" },
       meta,
-      { repo: makeRepo(), audit }
+      {
+        repo: makeRepo(),
+        audit,
+        notificationDeps: createNotificationTestDeps().deps,
+      }
     );
 
     expect(graded.status).toBe("graded");

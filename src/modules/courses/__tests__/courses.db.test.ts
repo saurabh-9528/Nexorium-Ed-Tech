@@ -273,5 +273,5 @@ describe.skipIf(!TEST_DATABASE_URL)("BUG-024 course authoring real PostgreSQL in
       WHERE e.course_id = ${sqlString(courseId)} AND e.student_id = ${sqlString(studentId)} AND lp.is_completed = true;
     `);
     expect(progressRows).toBe("1");
-  });
+  }, 20_000);
 });

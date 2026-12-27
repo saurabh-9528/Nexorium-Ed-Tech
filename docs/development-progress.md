@@ -36,7 +36,7 @@
 **Status:** Completed
 
 - [x] Forward SQL migration `20261203000002_phase2_auth_triggers.sql` (`account_status`, `mobile`, `auth.users` insert & email confirmation sync triggers, updated RLS helpers)
-- [x] Root `src/middleware.ts` session refresh & `/dashboard/*` protection
+- [x] Root `src/proxy.ts` (Next.js 16 Proxy convention, migrated from middleware in BUG-004) session refresh & `/dashboard/*` protection
 - [x] Central server-side RBAC guards (`requireAuth`, `requireRole`)
 - [x] `auth` module (`schemas`, `repositories`, `services`, `components`, `/api/v1/auth/*`, `/auth/callback`)
 - [x] `users` module (`schemas`, `repositories`, `services`, `components`, `/api/v1/users/me`, `/api/v1/admin/users/*`)

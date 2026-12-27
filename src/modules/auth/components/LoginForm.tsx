@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { resolveSafeRedirectPath } from "@/modules/auth/lib/safe-redirect";
 import { Eye, EyeOff, GraduationCap, LogIn } from "lucide-react";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
@@ -19,6 +20,8 @@ import { Label } from "@/shared/components/ui/label";
 
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = resolveSafeRedirectPath(searchParams.get("next"));
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
@@ -47,7 +50,7 @@ export function LoginForm() {
         return;
       }
 
-      router.push("/dashboard");
+      router.push(nextPath);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -65,7 +68,7 @@ export function LoginForm() {
           </span>
           Nexorium Ed Tech
         </div>
-        <CardTitle>Sign in to Nexorium</CardTitle>
+        <CardTitle as="h1">Sign in to Nexorium</CardTitle>
         <CardDescription>
           Access your courses, projects, internships, and placement portal.
         </CardDescription>
@@ -94,7 +97,7 @@ export function LoginForm() {
               <Label htmlFor="password">Password</Label>
               <Link
                 href="/forgot-password"
-                className="text-xs text-slate-600 underline hover:text-slate-900"
+                className="text-xs text-[#57534E] underline hover:text-[#047857]"
               >
                 Forgot password?
               </Link>
@@ -125,9 +128,9 @@ export function LoginForm() {
             <LogIn className="h-4 w-4" />
             {loading ? "Signing in..." : "Sign in"}
           </Button>
-          <p className="text-center text-sm text-slate-600">
+          <p className="text-center text-sm text-[#57534E]">
             New to Nexorium?{" "}
-            <Link href="/register" className="font-medium text-slate-900 underline">
+            <Link href="/register" className="font-medium text-[#047857] underline hover:text-[#065F46]">
               Create an account
             </Link>
           </p>

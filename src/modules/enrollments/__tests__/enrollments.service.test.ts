@@ -6,6 +6,7 @@ import {
 import type { EnrollmentsRepository } from "@/modules/enrollments/repositories/enrollments.repository";
 import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
 import type { EnrollmentDTO } from "@/modules/enrollments/types/enrollments.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 function makeStudent(id = "student-1"): AuthenticatedContext {
   return {
@@ -84,6 +85,7 @@ describe("enrollments.service", () => {
         getStudentVerificationStatus: async () => "unverified",
       }),
       audit: vi.fn(),
+      notificationDeps: createNotificationTestDeps().deps,
     });
 
     expect(enrolled.status).toBe("active");

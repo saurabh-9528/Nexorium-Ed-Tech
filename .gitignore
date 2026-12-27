@@ -32,6 +32,8 @@ debug.log
 /test-results
 /playwright-report
 /tests/fixtures/video/generated
+/tests/fixtures/video/.generated.staging-*
+/tests/fixtures/video/.generated.backup-*
 
 # OS & IDE
 .DS_Store

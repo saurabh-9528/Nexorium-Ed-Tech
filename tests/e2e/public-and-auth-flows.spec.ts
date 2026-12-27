@@ -51,6 +51,7 @@ test.describe("Nexorium Ed Tech — E2E Public, SEO & Auth Security Smoke Suite"
     ]) {
       await page.goto(protectedPath);
       await expect(page).toHaveURL(/\/login/);
+      expect(new URL(page.url()).searchParams.get("next")).toBe(protectedPath);
     }
   });
 

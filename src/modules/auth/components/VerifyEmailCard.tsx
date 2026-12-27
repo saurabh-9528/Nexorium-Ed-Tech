@@ -63,7 +63,7 @@ export function VerifyEmailCard({ initialEmail = "" }: { initialEmail?: string }
         <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100">
           <MailCheck className="h-5 w-5 text-slate-900" />
         </div>
-        <CardTitle>Verify your email</CardTitle>
+        <CardTitle as="h1">Verify your email</CardTitle>
         <CardDescription>
           Check your inbox and click the confirmation link to activate your account.
         </CardDescription>

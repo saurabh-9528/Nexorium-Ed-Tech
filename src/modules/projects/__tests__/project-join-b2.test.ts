@@ -3,6 +3,7 @@ import { joinProjectTeam } from "@/modules/projects/services/projects.service";
 import type { ProjectsRepository } from "@/modules/projects/repositories/projects.repository";
 import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
 import type { ProjectDTO } from "@/modules/projects/types/projects.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 const student: AuthenticatedContext = {
   userId: "11111111-1111-4111-8111-111111111111",
@@ -90,6 +91,7 @@ describe("BUG-038 project join guards", () => {
     const added = await joinProjectTeam(student, openProject.id, meta, {
       repo: makeRepo(),
       audit: vi.fn(),
+      notificationDeps: createNotificationTestDeps().deps,
     });
     expect(added.roleInTeam).toBe("lead");
   });

@@ -34,11 +34,12 @@ export function Alert({ className, variant, ...props }: AlertProps) {
 }
 
 export function AlertTitle({
+  as: Tag = "p",
   className,
   ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) {
+}: React.HTMLAttributes<HTMLElement> & { as?: "p" | "h1" | "h2" | "h3" }) {
   return (
-    <h5 className={cn("mb-1 font-semibold leading-snug tracking-tight", className)} {...props} />
+    <Tag className={cn("mb-1 font-semibold leading-snug tracking-tight", className)} {...props} />
   );
 }
 

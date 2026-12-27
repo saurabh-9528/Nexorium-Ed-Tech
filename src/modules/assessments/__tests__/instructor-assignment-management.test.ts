@@ -14,6 +14,7 @@ import {
 import type { AssessmentsRepository } from "@/modules/assessments/repositories/assessments.repository";
 import type { AssignmentDTO, SubmissionDTO } from "@/modules/assessments/types/assessments.types";
 import type { AuthenticatedContext, RequestMeta } from "@/modules/auth/types/auth.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 const meta: RequestMeta = {
   ipAddress: "127.0.0.1",
@@ -206,6 +207,7 @@ describe("BUG-027 instructor assignment management", () => {
   it("enforces ownership on assignment creation (owner and admin allowed; student/other instructor rejected)", async () => {
     const audit = vi.fn();
     const repo = makeRepo();
+    const notificationDeps = createNotificationTestDeps().deps;
 
     const created = await createAssignment(
       ownerInstructor,
@@ -218,7 +220,7 @@ describe("BUG-027 instructor assignment management", () => {
         allowFileUpload: true,
       },
       meta,
-      { repo, audit }
+      { repo, audit, notificationDeps }
     );
     expect(created.title).toBe("Week 1 Essay");
     expect(audit).toHaveBeenCalledTimes(1);
@@ -234,7 +236,7 @@ describe("BUG-027 instructor assignment management", () => {
         allowFileUpload: false,
       },
       meta,
-      { repo, audit }
+      { repo, audit, notificationDeps }
     );
     expect(byAdmin.createdBy).toBe("admin-1");
 
@@ -249,7 +251,7 @@ describe("BUG-027 instructor assignment management", () => {
           allowFileUpload: true,
         },
         meta,
-        { repo, audit }
+        { repo, audit, notificationDeps }
       )
     ).rejects.toMatchObject({ statusCode: 403 });
 
@@ -264,7 +266,7 @@ describe("BUG-027 instructor assignment management", () => {
           allowFileUpload: true,
         },
         meta,
-        { repo, audit }
+        { repo, audit, notificationDeps }
       )
     ).rejects.toMatchObject({ statusCode: 403 });
   });
@@ -322,6 +324,7 @@ describe("BUG-027 instructor assignment management", () => {
   it("enforces grading score bounds, Hindi/Unicode multiline feedback, and optimistic concurrency guard", async () => {
     const repo = makeRepo();
     const audit = vi.fn();
+    const notificationDeps = createNotificationTestDeps().deps;
 
     // Schema requires score when status === 'graded'
     expect(
@@ -355,7 +358,7 @@ describe("BUG-027 instructor assignment management", () => {
         "sub-1",
         { status: "graded", score: -1, feedback: "Invalid" },
         meta,
-        { repo, audit }
+        { repo, audit, notificationDeps }
       )
     ).rejects.toMatchObject({ statusCode: 400 });
 
@@ -365,7 +368,7 @@ describe("BUG-027 instructor assignment management", () => {
         "sub-1",
         { status: "graded", score: 101, feedback: "Too high" },
         meta,
-        { repo, audit }
+        { repo, audit, notificationDeps }
       )
     ).rejects.toMatchObject({ statusCode: 400 });
 
@@ -380,7 +383,7 @@ describe("BUG-027 instructor assignment management", () => {
         expectedSubmittedAt: "2026-12-20T10:00:00.000Z",
       },
       meta,
-      { repo, audit }
+      { repo, audit, notificationDeps }
     );
     expect(zeroGraded.score).toBe(0);
     expect(zeroGraded.feedback).toBe("उत्तर अधूरा है।\nPlease review the rubric.");
@@ -396,7 +399,7 @@ describe("BUG-027 instructor assignment management", () => {
         expectedSubmittedAt: "2026-12-20T15:30:00+05:30",
       },
       meta,
-      { repo, audit }
+      { repo, audit, notificationDeps }
     );
     expect(offsetMatch.score).toBe(100);
 
@@ -412,13 +415,13 @@ describe("BUG-027 instructor assignment management", () => {
           expectedSubmittedAt: "2026-12-19T10:00:00.000Z",
         },
         meta,
-        { repo, audit }
+        { repo, audit, notificationDeps }
       )
     ).rejects.toMatchObject({ statusCode: 409, code: "CONFLICT" });
 
     // Other instructor and student cannot list or grade submissions
     await expect(
-      listAssignmentSubmissions(otherInstructor, "asg-1", { repo, audit })
+      listAssignmentSubmissions(otherInstructor, "asg-1", { repo, audit, notificationDeps })
     ).rejects.toMatchObject({ statusCode: 403 });
 
     await expect(
@@ -427,7 +430,7 @@ describe("BUG-027 instructor assignment management", () => {
         "sub-1",
         { status: "graded", score: 100, feedback: "Self grade" },
         meta,
-        { repo, audit }
+        { repo, audit, notificationDeps }
       )
     ).rejects.toMatchObject({ statusCode: 403 });
   });
@@ -477,6 +480,7 @@ describe("BUG-027 instructor assignment management", () => {
       repo,
       audit: vi.fn(),
       now: () => new Date("2026-12-20T10:00:00.000Z"),
+      notificationDeps: createNotificationTestDeps().deps,
     };
 
     const created = await createAssignment(

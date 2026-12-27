@@ -4,12 +4,29 @@ import { NextResponse, type NextRequest } from "next/server";
 const PROTECTED_PATH_PREFIXES = ["/dashboard"];
 const AUTH_PATH_PREFIXES = ["/login", "/register", "/forgot-password"];
 
-export async function middleware(request: NextRequest) {
+interface SupabaseCookie {
+  name: string;
+  value: string;
+  options: CookieOptions;
+}
+
+function applyCookiesToResponse(
+  response: NextResponse,
+  cookies: ReadonlyMap<string, SupabaseCookie>
+): NextResponse {
+  for (const { name, value, options } of cookies.values()) {
+    response.cookies.set(name, value, options);
+  }
+  return response;
+}
+
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
     request: {
       headers: request.headers,
     },
   });
+  const supabaseCookies = new Map<string, SupabaseCookie>();
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -23,18 +40,19 @@ export async function middleware(request: NextRequest) {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+      setAll(cookiesToSet: SupabaseCookie[]) {
         cookiesToSet.forEach(({ name, value }) => {
           request.cookies.set(name, value);
+        });
+        cookiesToSet.forEach((cookie) => {
+          supabaseCookies.set(cookie.name, cookie);
         });
         response = NextResponse.next({
           request: {
             headers: request.headers,
           },
         });
-        cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
-        });
+        applyCookiesToResponse(response, supabaseCookies);
       },
     },
   });
@@ -52,14 +70,20 @@ export async function middleware(request: NextRequest) {
   if (isProtected && !user) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(loginUrl);
+    return applyCookiesToResponse(
+      NextResponse.redirect(loginUrl),
+      supabaseCookies
+    );
   }
 
   const isAuthPage = AUTH_PATH_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix)
   );
   if (isAuthPage && user) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return applyCookiesToResponse(
+      NextResponse.redirect(new URL("/dashboard", request.url)),
+      supabaseCookies
+    );
   }
 
   return response;

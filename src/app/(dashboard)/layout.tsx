@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { GraduationCap } from "lucide-react";
 import { NotificationBell } from "@/modules/notifications/components/NotificationBell";
+import { DashboardMobileNav } from "@/shared/components/DashboardMobileNav";
 
 const WORKSPACE_LINKS = [
   { href: "/dashboard", label: "Overview" },
@@ -46,6 +47,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               Notifications
             </Link>
             <NotificationBell />
+            <DashboardMobileNav />
           </div>
         </div>
       </header>

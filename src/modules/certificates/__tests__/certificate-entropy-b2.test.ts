@@ -3,6 +3,7 @@ import { InMemoryRateLimiter } from "@/shared/lib/rate-limit";
 import { issueCourseCertificate } from "@/modules/certificates/services/certificates.service";
 import type { CertificatesRepository } from "@/modules/certificates/repositories/certificates.repository";
 import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 const STUDENT_ID = "11111111-1111-4111-8111-111111111111";
 const COURSE_ID = "22222222-2222-4222-8222-222222222222";
@@ -73,7 +74,15 @@ describe("BUG-020 certificate number entropy and collision retry", () => {
       STUDENT_ID,
       COURSE_ID,
       { ipAddress: "127.0.0.1", userAgent: "vitest" },
-      { repo, rateLimiter: new InMemoryRateLimiter(), audit: vi.fn() }
+      {
+        repo,
+        rateLimiter: new InMemoryRateLimiter(),
+        audit: vi.fn(),
+        notificationDeps: createNotificationTestDeps({
+          profileName: "Aarav",
+          courseTitle: "Full Stack",
+        }).deps,
+      }
     );
 
     expect(attempt).toBe(2);

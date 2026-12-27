@@ -22,7 +22,7 @@ const bundle = buildSync({
           durationSeconds={24}
           captionTracks={[
             { lang: "en", label: "English", src: "http://127.0.0.1:3000/__hls/captions-en.vtt" },
-            { lang: "hi", label: "à¤¹à¤¿à¤¨à¥à¤¦à¥€", src: "http://127.0.0.1:3000/__hls/captions-hi.vtt" },
+            { lang: "hi", label: "हिन्दी", src: "http://127.0.0.1:3000/__hls/captions-hi.vtt" },
           ]}
         />
       );`,
@@ -53,7 +53,7 @@ for (const width of [360, 1440]) {
       if (url.pathname === "/hls-fixture") {
         return route.fulfill({
           contentType: "text/html",
-          body: '<meta charset="utf-8"><main class="bg-slate-50 min-h-screen p-4 sm:p-6 max-w-3xl mx-auto space-y-4"><p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">SYNTHETIC LOCAL HLS VERIFICATION â€” REAL H.264/AAC MULTI-VARIANT STREAM VIA HLS.JS</p><h1 class="text-lg font-semibold">Adaptive HLS Multi-Variant Test</h1><div id="hls-player"></div></main>',
+          body: '<meta charset="utf-8"><main class="bg-slate-50 min-h-screen p-4 sm:p-6 max-w-3xl mx-auto space-y-4"><p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">SYNTHETIC LOCAL HLS VERIFICATION — REAL H.264/AAC MULTI-VARIANT STREAM VIA HLS.JS</p><h1 class="text-lg font-semibold">Adaptive HLS Multi-Variant Test</h1><div id="hls-player"></div></main>',
         });
       }
 
@@ -154,6 +154,8 @@ for (const width of [360, 1440]) {
 
     // Switch captions to English, then Hindi, then Off and confirm textTrack modes
     const captionsSelect = page.getByTestId("video-captions-select");
+    await expect(captionsSelect.locator('option[value="en"]')).toHaveText("English");
+    await expect(captionsSelect.locator('option[value="hi"]')).toHaveText("हिन्दी");
     await captionsSelect.selectOption("en");
     expect(
       await page.evaluate(() => {
@@ -161,6 +163,18 @@ for (const width of [360, 1440]) {
         return Array.from(tracks).find((t) => t.language === "en")?.mode;
       })
     ).toBe("showing");
+    await page.waitForFunction(() => {
+      const track = Array.from(document.querySelector("video")!.textTracks).find(
+        (t) => t.language === "en"
+      );
+      const cues = track?.cues;
+      if (!cues) return false;
+      for (let i = 0; i < cues.length; i += 1) {
+        const cue = cues[i];
+        if (cue && "text" in cue && (cue as VTTCue).text.includes("Nexorium")) return true;
+      }
+      return false;
+    }, { timeout: 5_000 });
 
     await captionsSelect.selectOption("hi");
     expect(
@@ -169,6 +183,18 @@ for (const width of [360, 1440]) {
         return Array.from(tracks).find((t) => t.language === "hi")?.mode;
       })
     ).toBe("showing");
+    await page.waitForFunction(() => {
+      const track = Array.from(document.querySelector("video")!.textTracks).find(
+        (t) => t.language === "hi"
+      );
+      const cues = track?.cues;
+      if (!cues) return false;
+      for (let i = 0; i < cues.length; i += 1) {
+        const cue = cues[i];
+        if (cue && "text" in cue && /[\u0900-\u097F]/.test((cue as VTTCue).text)) return true;
+      }
+      return false;
+    }, { timeout: 5_000 });
 
     // Capture screenshot with active Hindi captions & real decoded video frame
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

@@ -136,7 +136,7 @@ for (const width of [360, 375, 768, 1024, 1440]) {
       if (url.pathname === "/learning-player-fixture") {
         return route.fulfill({
           contentType: "text/html",
-          body: '<meta charset="utf-8"><main class="bg-slate-50 min-h-screen"><p class="text-xs text-amber-800 bg-amber-50 border-b border-amber-200 px-4 py-2 text-center">SYNTHETIC LOCAL UI VERIFICATION â€” MOCKED PROTECTED PLAYBACK</p><div id="learning"></div></main>',
+          body: '<meta charset="utf-8"><main class="bg-slate-50 min-h-screen"><p class="text-xs text-amber-800 bg-amber-50 border-b border-amber-200 px-4 py-2 text-center">SYNTHETIC LOCAL UI VERIFICATION — MOCKED PROTECTED PLAYBACK</p><div id="learning"></div></main>',
         });
       }
 

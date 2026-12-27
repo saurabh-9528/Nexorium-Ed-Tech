@@ -28,6 +28,7 @@ import { issueCourseCertificate } from "@/modules/certificates/services/certific
 import { verifyCertificateByCode } from "@/modules/certificates/services/certificates.service";
 import { ResendEmailProvider } from "@/shared/lib/email/resend.adapter";
 import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 const meta = { ipAddress: "127.0.0.1", userAgent: "security-suite" };
 
@@ -235,6 +236,7 @@ describe("Security & RBAC Integration Suite", () => {
         } as never,
         rateLimiter: new InMemoryRateLimiter(),
         audit: vi.fn(),
+        notificationDeps: createNotificationTestDeps().deps,
       }
     );
     expect(saved.verificationStatus).toBe("pending_review");
@@ -405,6 +407,7 @@ describe("Security & RBAC Integration Suite", () => {
       repo: { processWebhookEvent: processSpy } as never,
       gateway,
       audit: auditSpy,
+      notificationDeps: createNotificationTestDeps().deps,
     };
 
     const first = await handleRazorpayWebhook(body, validSig, meta, deps);

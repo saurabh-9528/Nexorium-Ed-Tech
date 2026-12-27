@@ -10,6 +10,7 @@ import type {
   CollegeAdditionRequestDTO,
   CollegeDTO,
 } from "@/modules/colleges/types/colleges.types";
+import { createNotificationTestDeps } from "@/tests/helpers/notification-test-deps";
 
 const partnerCollege: CollegeDTO = {
   id: "col-partner-1",
@@ -152,7 +153,11 @@ describe("colleges.service", () => {
       "req-1",
       { decision: "approved", isPartner: false, emailDomain: "nec.edu.in" },
       { ipAddress: "127.0.0.1", userAgent: "vitest" },
-      { repo, audit }
+      {
+        repo,
+        audit,
+        notificationDeps: createNotificationTestDeps().deps,
+      }
     );
 
     expect(createCollege).toHaveBeenCalledOnce();

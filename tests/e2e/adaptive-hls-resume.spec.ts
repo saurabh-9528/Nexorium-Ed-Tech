@@ -22,7 +22,7 @@ const bundle = buildSync({
           durationSeconds={24}
           captionTracks={[
             { lang: "en", label: "English", src: "http://127.0.0.1:3000/__hls/captions-en.vtt" },
-            { lang: "hi", label: "à¤¹à¤¿à¤¨à¥à¤¦à¥€", src: "http://127.0.0.1:3000/__hls/captions-hi.vtt" },
+            { lang: "hi", label: "हिन्दी", src: "http://127.0.0.1:3000/__hls/captions-hi.vtt" },
           ]}
         />
       );`,
