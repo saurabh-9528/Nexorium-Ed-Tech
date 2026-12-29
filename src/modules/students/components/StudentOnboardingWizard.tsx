@@ -488,6 +488,7 @@ export function StudentOnboardingWizard({
                   variant={category === value ? "default" : "outline"}
                   onClick={() => handleSwitchCategory(value)}
                   data-testid={`path-button-${value}`}
+                  className="h-auto min-h-10 max-w-full whitespace-normal text-center leading-snug"
                 >
                   {label}
                 </Button>
@@ -517,8 +518,8 @@ export function StudentOnboardingWizard({
                     </Button>
                   </div>
                 )}
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
+                <div className="flex min-w-0 gap-2">
+                  <div className="relative min-w-0 flex-1">
                     <Input
                       value={searchQuery}
                       aria-label="Search institution"
@@ -625,8 +626,8 @@ export function StudentOnboardingWizard({
                 )}
               </div>
             ) : (
-              <div className="grid gap-3 rounded-md border bg-slate-50 p-4 sm:grid-cols-2">
-                <div className="space-y-1 sm:col-span-2">
+              <div className="grid min-w-0 gap-3 rounded-md border bg-slate-50 p-4 sm:grid-cols-2">
+                <div className="min-w-0 space-y-1 sm:col-span-2">
                   <Label htmlFor="unlisted-college-name">Proposed College Name *</Label>
                   <Input
                     id="unlisted-college-name"
@@ -636,7 +637,7 @@ export function StudentOnboardingWizard({
                     data-testid="unlisted-college-name-input"
                   />
                 </div>
-                <div className="space-y-1 sm:col-span-2">
+                <div className="min-w-0 space-y-1 sm:col-span-2">
                   <Label htmlFor="unlisted-university">University Name *</Label>
                   <Input
                     id="unlisted-university"
@@ -646,7 +647,7 @@ export function StudentOnboardingWizard({
                     data-testid="unlisted-university-input"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <Label htmlFor="unlisted-state">State *</Label>
                   <Input
                     id="unlisted-state"
@@ -656,7 +657,7 @@ export function StudentOnboardingWizard({
                     data-testid="unlisted-state-input"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <Label htmlFor="unlisted-district">District *</Label>
                   <Input
                     id="unlisted-district"
@@ -666,7 +667,7 @@ export function StudentOnboardingWizard({
                     data-testid="unlisted-district-input"
                   />
                 </div>
-                <div className="space-y-1 sm:col-span-2">
+                <div className="min-w-0 space-y-1 sm:col-span-2">
                   <Label htmlFor="unlisted-website">Official Website URL (optional)</Label>
                   <Input
                     id="unlisted-website"
@@ -676,13 +677,14 @@ export function StudentOnboardingWizard({
                     data-testid="unlisted-website-input"
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 sm:col-span-2">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={handleRequestUnlistedCollege}
                     disabled={loading || Boolean(collegeAdditionRequestId) || !isUnlistedFormComplete}
                     data-testid="submit-unlisted-college-button"
+                    className="h-auto min-h-10 max-w-full whitespace-normal text-center leading-snug"
                   >
                     {collegeAdditionRequestId
                       ? "Request Submitted (Pending Review)"
@@ -813,8 +815,12 @@ export function StudentOnboardingWizard({
                 accept="application/pdf,image/jpeg,image/png,image/webp"
                 onChange={handleFileChange}
               />
-              <Button type="submit" disabled={loading || !selectedFile}>
-                <FileUp className="h-4 w-4" />
+              <Button
+                type="submit"
+                disabled={loading || !selectedFile}
+                className="h-auto min-h-10 max-w-full whitespace-normal text-center leading-snug"
+              >
+                <FileUp className="h-4 w-4 shrink-0" />
                 Upload Verification Document
               </Button>
             </CardContent>
