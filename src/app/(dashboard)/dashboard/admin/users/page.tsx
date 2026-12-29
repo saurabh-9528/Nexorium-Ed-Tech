@@ -62,10 +62,13 @@ export default async function AdminUsersPage() {
     );
   }
 
+  const isSuperAdmin = actor.activeRoles.includes("super_admin");
+
   return (
     <AdminUsersWorkspace
       initialUsers={initialUsers}
-      canAssignPlatformAdmin={actor.activeRoles.includes("super_admin")}
+      canAssignPlatformAdmin={isSuperAdmin}
+      canAssignRoles={isSuperAdmin}
     />
   );
 }

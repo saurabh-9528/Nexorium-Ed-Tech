@@ -123,4 +123,48 @@ describe("DashboardShell role-based navigation & DashboardMobileNav (QA-FIX-02)"
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('aria-controls="dashboard-mobile-nav-panel"');
   });
+
+  it("shows Analytics tile only for roles authorized by getAnalyticsForActor (DEF-003)", () => {
+    const tenantId = "11111111-1111-1111-1111-111111111111";
+
+    for (const role of ["student", "platform_admin", "super_admin"] as const) {
+      const html = renderToStaticMarkup(
+        <DashboardShell context={makeContext(role)} hasVerifiedStudentProfile={false} />
+      );
+      expect(html).toContain("/dashboard/analytics");
+    }
+
+    const collegeAdminWithTenant = renderToStaticMarkup(
+      <DashboardShell
+        context={makeContext("college_admin", tenantId)}
+        hasVerifiedStudentProfile={false}
+      />
+    );
+    expect(collegeAdminWithTenant).toContain("/dashboard/analytics");
+
+    for (const role of ["instructor", "mentor", "partner", "college_admin"] as const) {
+      const html = renderToStaticMarkup(
+        <DashboardShell context={makeContext(role, null)} hasVerifiedStudentProfile={false} />
+      );
+      expect(html).not.toContain("/dashboard/analytics");
+    }
+  });
+
+  it("preserves Analytics tile for multi-role accounts that include an authorized role (DEF-003)", () => {
+    const base = makeContext("instructor");
+    const multiRole: AuthenticatedContext = {
+      ...base,
+      activeRoles: ["instructor", "student"],
+      roles: [
+        ...base.roles,
+        { id: "role-student", userId: base.userId, role: "student", collegeId: null },
+      ],
+    };
+    const html = renderToStaticMarkup(
+      <DashboardShell context={multiRole} hasVerifiedStudentProfile={true} />
+    );
+    expect(html).toContain("Instructor Studio");
+    expect(html).toContain("My Learning");
+    expect(html).toContain("/dashboard/analytics");
+  });
 });

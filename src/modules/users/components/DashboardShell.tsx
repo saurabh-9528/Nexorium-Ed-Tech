@@ -54,6 +54,7 @@ export function DashboardShell({
     context.activeRoles.includes("super_admin") ||
     context.activeRoles.includes("platform_admin") ||
     (context.activeRoles.includes("college_admin") && Boolean(context.partnerCollegeId));
+  const canViewAnalytics = isStudent || isVerifierAdmin;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -193,10 +194,12 @@ export function DashboardShell({
             <Bell className="h-4 w-4 text-[#047857]" aria-hidden="true" />
             Notifications
           </Link>
-          <Link href="/dashboard/analytics" className={tileClass}>
-            <BarChart3 className="h-4 w-4 text-[#047857]" aria-hidden="true" />
-            Analytics
-          </Link>
+          {canViewAnalytics && (
+            <Link href="/dashboard/analytics" className={tileClass}>
+              <BarChart3 className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+              Analytics
+            </Link>
+          )}
           {isPartnerOrAdmin && (
             <Link href="/dashboard/partner" className={tileClass}>
               <Briefcase className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />

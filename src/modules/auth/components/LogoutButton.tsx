@@ -1,20 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 
 export function LogoutButton() {
-  const router = useRouter();
   const [loading, setLoading] = React.useState(false);
 
   async function handleLogout() {
     setLoading(true);
     try {
       await fetch("/api/v1/auth/logout", { method: "POST" });
-      router.push("/login");
-      router.refresh();
+      // Hard navigation clears the Next.js Client Router Cache and in-memory
+      // React state so pressing Back on a shared device never restores stale UI (DEF-016).
+      window.location.replace("/login");
     } finally {
       setLoading(false);
     }

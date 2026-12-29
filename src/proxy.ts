@@ -20,6 +20,16 @@ function applyCookiesToResponse(
   return response;
 }
 
+function applyNoStoreHeaders(response: NextResponse): NextResponse {
+  response.headers.set(
+    "Cache-Control",
+    "private, no-store, no-cache, must-revalidate"
+  );
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
     request: {
@@ -70,9 +80,8 @@ export async function proxy(request: NextRequest) {
   if (isProtected && !user) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
-    return applyCookiesToResponse(
-      NextResponse.redirect(loginUrl),
-      supabaseCookies
+    return applyNoStoreHeaders(
+      applyCookiesToResponse(NextResponse.redirect(loginUrl), supabaseCookies)
     );
   }
 
@@ -84,6 +93,10 @@ export async function proxy(request: NextRequest) {
       NextResponse.redirect(new URL("/dashboard", request.url)),
       supabaseCookies
     );
+  }
+
+  if (isProtected) {
+    return applyNoStoreHeaders(response);
   }
 
   return response;

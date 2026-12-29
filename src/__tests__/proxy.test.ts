@@ -203,6 +203,30 @@ describe("proxy authentication behavior", () => {
       expectRedirect(response, `${BASE_URL}/dashboard`);
     });
 
+    it("applies no-store cache headers to protected dashboard responses without altering public routes (DEF-016)", async () => {
+      mockSupabase(() => ({ data: { user: { id: "user-1" } } }));
+      for (const pathname of ["/dashboard", "/dashboard/analytics", "/dashboard/admin/users"]) {
+        const response = await proxy(makeRequest(pathname));
+        expectNextResponse(response);
+        expect(response.headers.get("cache-control")).toBe(
+          "private, no-store, no-cache, must-revalidate"
+        );
+        expect(response.headers.get("pragma")).toBe("no-cache");
+        expect(response.headers.get("expires")).toBe("0");
+      }
+
+      const publicResponse = await proxy(makeRequest("/courses"));
+      expectNextResponse(publicResponse);
+      expect(publicResponse.headers.get("cache-control")).toBeNull();
+
+      mockSupabase(() => ({ data: { user: null } }));
+      const redirectResponse = await proxy(makeRequest("/dashboard/analytics"));
+      expectRedirect(redirectResponse, `${BASE_URL}/login?next=%2Fdashboard%2Fanalytics`);
+      expect(redirectResponse.headers.get("cache-control")).toBe(
+        "private, no-store, no-cache, must-revalidate"
+      );
+    });
+
     it("applies the same session-aware routing to all supported app roles without performing role authorization in Proxy", async () => {
       for (const role of APP_ROLES) {
         mockSupabase(() => ({

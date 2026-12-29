@@ -38,10 +38,13 @@ const ASSIGNABLE_ROLES: AppRole[] = [
 export function AdminUsersWorkspace({
   initialUsers,
   canAssignPlatformAdmin,
+  canAssignRoles,
 }: {
   initialUsers: AdminUserSummary[];
   canAssignPlatformAdmin: boolean;
+  canAssignRoles?: boolean;
 }) {
+  const canManageRoles = canAssignRoles ?? canAssignPlatformAdmin;
   const [users, setUsers] = React.useState(initialUsers);
   const [query, setQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("all");
@@ -63,7 +66,7 @@ export function AdminUsersWorkspace({
   });
 
   async function handleAssignRole(user: AdminUserSummary) {
-    if (busyId) return;
+    if (busyId || !canManageRoles) return;
     const role = roleSelections[user.id] ?? "instructor";
     const collegeId = (collegeInputs[user.id] ?? "").trim();
     if (role === "college_admin" && !collegeId) {
@@ -256,55 +259,59 @@ export function AdminUsersWorkspace({
                 </CardHeader>
                 {!isProtectedSuperAdmin && (
                   <CardContent className="flex flex-wrap items-end gap-3 border-t pt-3">
-                    <div className="space-y-1">
-                      <Label htmlFor={`role-${user.id}`} className="text-xs">
-                        Assign Role
-                      </Label>
-                      <select
-                        id={`role-${user.id}`}
-                        value={selectedRole}
-                        onChange={(e) =>
-                          setRoleSelections((prev) => ({
-                            ...prev,
-                            [user.id]: e.target.value as AppRole,
-                          }))
-                        }
-                        className="h-9 rounded-md border border-slate-200 bg-white px-2 text-xs"
-                      >
-                        {roleOptions.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    {selectedRole === "college_admin" && (
-                      <div className="space-y-1">
-                        <Label htmlFor={`college-${user.id}`} className="text-xs">
-                          Partner College ID
-                        </Label>
-                        <Input
-                          id={`college-${user.id}`}
-                          className="h-9 w-56 text-xs"
-                          placeholder="College UUID"
-                          value={collegeInputs[user.id] ?? ""}
-                          onChange={(e) =>
-                            setCollegeInputs((prev) => ({
-                              ...prev,
-                              [user.id]: e.target.value,
-                            }))
-                          }
-                        />
-                      </div>
+                    {canManageRoles && (
+                      <>
+                        <div className="space-y-1">
+                          <Label htmlFor={`role-${user.id}`} className="text-xs">
+                            Assign Role
+                          </Label>
+                          <select
+                            id={`role-${user.id}`}
+                            value={selectedRole}
+                            onChange={(e) =>
+                              setRoleSelections((prev) => ({
+                                ...prev,
+                                [user.id]: e.target.value as AppRole,
+                              }))
+                            }
+                            className="h-9 rounded-md border border-slate-200 bg-white px-2 text-xs"
+                          >
+                            {roleOptions.map((r) => (
+                              <option key={r} value={r}>
+                                {r}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        {selectedRole === "college_admin" && (
+                          <div className="space-y-1">
+                            <Label htmlFor={`college-${user.id}`} className="text-xs">
+                              Partner College ID
+                            </Label>
+                            <Input
+                              id={`college-${user.id}`}
+                              className="h-9 w-56 text-xs"
+                              placeholder="College UUID"
+                              value={collegeInputs[user.id] ?? ""}
+                              onChange={(e) =>
+                                setCollegeInputs((prev) => ({
+                                  ...prev,
+                                  [user.id]: e.target.value,
+                                }))
+                              }
+                            />
+                          </div>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busyId === user.id}
+                          onClick={() => void handleAssignRole(user)}
+                        >
+                          Assign Role
+                        </Button>
+                      </>
                     )}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busyId === user.id}
-                      onClick={() => void handleAssignRole(user)}
-                    >
-                      Assign Role
-                    </Button>
                     <Button
                       size="sm"
                       variant={
