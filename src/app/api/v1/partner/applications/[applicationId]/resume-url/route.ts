@@ -9,6 +9,12 @@ import { getPartnerApplicationResumeUrl } from "@/modules/placements/services/pl
 
 const paramsSchema = z.object({ applicationId: z.string().uuid() });
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "private, no-store, no-cache, must-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+} as const;
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ applicationId: string }> }
@@ -18,8 +24,12 @@ export async function GET(
     const { applicationId } = paramsSchema.parse(await context.params);
     const meta = extractRequestMeta(request.headers);
     const result = await getPartnerApplicationResumeUrl(actor, applicationId, meta);
-    return apiSuccess(result);
+    const response = apiSuccess(result);
+    Object.entries(NO_STORE_HEADERS).forEach(([k, v]) => response.headers.set(k, v));
+    return response;
   } catch (error) {
-    return handleApiError(error);
+    const response = handleApiError(error);
+    Object.entries(NO_STORE_HEADERS).forEach(([k, v]) => response.headers.set(k, v));
+    return response;
   }
 }

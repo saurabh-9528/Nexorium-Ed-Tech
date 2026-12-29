@@ -27,6 +27,8 @@ export interface AuthUserProfile {
   mobile: string | null;
   accountStatus: AccountStatus;
   isActive: boolean;
+  sessionRevokedAt?: string | null;
+  deactivatedAt?: string | null;
 }
 
 export interface AuthenticatedContext {

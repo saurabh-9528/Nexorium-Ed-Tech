@@ -1,25 +1,27 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  buildCallbackErrorRedirectUrl,
+  buildCallbackRedirectUrl,
+} from "@/modules/auth/lib/callback-redirect";
 import { createSupabaseServerClient } from "@/shared/lib/supabase/server";
 
-function getSafeRedirectPath(rawNext: string | null): string {
-  if (!rawNext || !rawNext.startsWith("/") || rawNext.startsWith("//")) {
-    return "/dashboard";
-  }
-  return rawNext;
-}
-
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
-  const nextPath = getSafeRedirectPath(searchParams.get("next"));
+  const rawNext = searchParams.get("next");
+  const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL;
 
   if (code) {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(`${origin}${nextPath}`);
+      return NextResponse.redirect(
+        buildCallbackRedirectUrl(request.url, rawNext, configuredAppUrl)
+      );
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  return NextResponse.redirect(
+    buildCallbackErrorRedirectUrl(request.url, configuredAppUrl)
+  );
 }

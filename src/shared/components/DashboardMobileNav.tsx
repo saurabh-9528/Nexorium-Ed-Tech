@@ -11,6 +11,7 @@ const DASHBOARD_MOBILE_LINKS = [
   { href: "/dashboard/community", label: "Community" },
   { href: "/dashboard/internships", label: "Careers" },
   { href: "/dashboard/notifications", label: "Notifications" },
+  { href: "/dashboard/settings", label: "Settings" },
 ] as const;
 
 /**

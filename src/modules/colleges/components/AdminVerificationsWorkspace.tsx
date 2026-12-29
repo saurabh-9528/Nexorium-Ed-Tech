@@ -106,7 +106,7 @@ export function AdminVerificationsWorkspace({
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">
           Verification Review Workspace
@@ -116,7 +116,7 @@ export function AdminVerificationsWorkspace({
         </p>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           variant={tab === "students" ? "default" : "outline"}
           onClick={() => setTab("students")}
@@ -184,7 +184,7 @@ export function AdminVerificationsWorkspace({
                     Approve
                   </Button>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Input
                     placeholder="Rejection reason (required if rejecting)..."
                     value={rejectionReasons[s.userId] ?? ""}

@@ -1,0 +1,11 @@
+Fixture ID,Category,Description,Used In
+FX-USR-01,Users,Unverified student synthetic context,dashboard-shell-roles.test.tsx
+FX-USR-02,Users,Verified student synthetic context,dashboard-shell-roles.test.tsx
+FX-USR-03,Users,Instructor synthetic context,"dashboard-shell-roles.test.tsx, courses.db.test.ts"
+FX-USR-04,Users,Mentor synthetic context,dashboard-shell-roles.test.tsx
+FX-USR-05,Users,Partner synthetic context,dashboard-shell-roles.test.tsx
+FX-USR-06,Users,College admin with tenant UUID,dashboard-shell-roles.test.tsx
+FX-USR-07,Users,Platform admin & super admin contexts,dashboard-shell-roles.test.tsx
+FX-API-01,API,RFC 4122 v4 UUIDs & invalid webhook signature,api-status-contracts.test.ts
+FX-DB-01,Database,Disposable PG16 clusters (16 migrations),10 DB-backed Vitest suites
+FX-HLS-01,Video,Synthetic multi-variant HLS playlists + EN/HI VTT,tests/fixtures/video/generated/

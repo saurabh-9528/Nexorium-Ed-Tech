@@ -1,0 +1,4 @@
+Surface,Viewports,Method,Result
+DashboardLayout mobile menu (QA-BUG-014),<768px (toggle verified),UNIT RENDER + CODE REVIEW,PASS (accessible toggle + Escape close)
+Existing Playwright responsive harness specs,"360, 375, 768, 1024, 1440, 1920",MOCKED API BROWSER (57/57 x 2),PASS
+Live authenticated dashboard viewports,320-1920,BLOCKED,BLOCKED (no local Supabase Auth)

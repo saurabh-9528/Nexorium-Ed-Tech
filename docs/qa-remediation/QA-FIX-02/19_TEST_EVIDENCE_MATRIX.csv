@@ -1,0 +1,11 @@
+File,Gate,Result
+evidence/typecheck_pre.log,Pre-build TypeScript,PASS (EXIT=0)
+evidence/lint.log,ESLint 9,"PASS (EXIT=0, 0 errors/warnings)"
+evidence/vitest_unit.log,Vitest 5.1.2 unit suite,"PASS (58/58 active files, 297 PASS, 74 DB-gated skipped)"
+evidence/next_build.log,Next.js 16.5.3 build,PASS (62/62 static pages)
+evidence/typecheck_post.log,Post-build TypeScript,PASS (EXIT=0)
+evidence/playwright_run1.log,Playwright E2E Run 1,"PASS (57/57, 1.5m, EXIT=0)"
+evidence/playwright_run2.log,Playwright E2E Run 2,"PASS (57/57, 1.3m, EXIT=0)"
+evidence/pg16_regular_suites.log,PG16 8 regular DB suites,"PASS (49/49, 72.83s, EXIT=0)"
+evidence/pg16_worker_suite.log,PG16 isolated worker suite,"PASS (20/20, 34.05s, EXIT=0)"
+evidence/pg16_events_suite.log,PG16 isolated business events,"PASS (5/5, 5.27s, EXIT=0)"

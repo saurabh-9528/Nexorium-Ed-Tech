@@ -1,0 +1,11 @@
+category,suite,unique_files,unique_cases,passed,skipped,failed,notes
+vitest_non_db,Non-DB unit & integration suites,63,396,396,0,0,Verified across 3 sequential CI-env runs + 1 sequential --no-file-parallelism run
+vitest_db_gated,PostgreSQL-gated integration suites,10,74,0,74,0,Scheduled for Phase 02 (no disposable PostgreSQL in Phase 01)
+playwright_e2e,Chromium E2E (includes 5 HLS tests),14,57,57,0,0,Full production-build E2E via npm run test:e2e -- --workers=2
+targeted_bug001,SEO metadata & certificate share,2,27,27,0,0,Subset of vitest_non_db (not double-counted)
+targeted_bug002,Notification isolation & regression,2,9,9,0,0,Subset of vitest_non_db; verified under Envs A/B/C/D (not double-counted)
+targeted_bug003_unit,HLS fixture automation unit tests,1,24,24,0,0,Subset of vitest_non_db (not double-counted)
+targeted_bug003_e2e,Adaptive HLS Playwright specs,4,5,5,0,0,Subset of playwright_e2e (not double-counted)
+targeted_bug004,Proxy migration regression suite,1,34,34,0,0,Subset of vitest_non_db (not double-counted)
+targeted_bug005,Redirect cookie propagation suite,1,14,14,0,0,Subset of vitest_non_db (not double-counted)
+total_unique_automated,Unique automated inventory,87,527,453,74,0,396 non-DB Vitest + 74 DB-gated Vitest + 57 Playwright

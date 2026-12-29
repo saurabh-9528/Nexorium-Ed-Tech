@@ -1,0 +1,5 @@
+Defect ID,Severity,Module,Summary,Files,Status
+QA-BUG-014,S3 - Medium,DashboardLayout,Missing mobile navigation menu (<768px) — all workspace links hidden with no toggle,src/shared/components/DashboardMobileNav.tsx; src/app/(dashboard)/layout.tsx,RESOLVED AND EXECUTED (unit render + build + lint + E2E)
+QA-BUG-015,S4 - Low,AdminUsersPage & DashboardPartnerPage,Error fallback rendered bare <div> with no <h1> landmark and legacy text-rose-700,src/app/(dashboard)/dashboard/admin/users/page.tsx; src/app/(dashboard)/dashboard/partner/page.tsx,RESOLVED LOCALLY (build + lint verified)
+QA-BUG-016,S4 - Low,DashboardPlacementsPage,JSX prop literal used HTML entity &amp; instead of '&',src/app/(dashboard)/dashboard/placements/page.tsx,RESOLVED LOCALLY (build + lint verified)
+QA-BUG-017,S4 - Low,DashboardCommunityPage / Courses / Notifications,Silent .catch(() => ...) fallback on secondary course/college loads may mask transient DB outages,"src/app/(dashboard)/dashboard/{community,courses,notifications}/page.tsx",OPEN (low-risk observability debt)

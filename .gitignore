@@ -1,19 +1,68 @@
 # Dependencies
 /node_modules
+**/node_modules
 /.pnp
 .pnp.*
 
 # Next.js
 /.next/
+**/.next/
 /out/
 
 # Production
 /build
 
-# Environment variables (NEVER commit secrets)
+# Environment variables & credentials (NEVER commit real secrets)
 .env
 .env.*
 !.env.example
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+supabase/.env
+supabase/.env.*
+
+# Local Supabase CLI metadata / credentials (not secrets, but machine-specific)
+supabase/.temp/
+supabase/.branches/
+.supabase/
+
+# Database backups & dumps
+/backups/
+/database-backups/
+/supabase/backups/
+*.dump
+*.bak
+*.backup
+*.sql.gz
+*.tar.gz
+
+# AISHE raw / processed datasets (licensing restricted; never commit)
+/aishe-data/
+/data/aishe/
+/scripts/aishe/data/
+*.xlsx
+*.xls
+institutions_*.csv
+manual_review_required.csv
+dataset_manifest.json
+
+# Local verification scripts and local-only artifacts
+/.local/
+/scripts/local/
+scripts/*.local.*
+*.local.mjs
+*.local.ts
+
+# Temporary benchmark artifacts
+/tmp/
+/benchmarks/tmp/
+/benchmark-results/
+benchmark-*.mjs
+benchmark-*.json
+benchmark-*.log
 
 # Debug & Logs
 npm-debug.log*
@@ -21,16 +70,31 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 debug.log
+debug.log*
+*.debug.log
+/logs/
+/local-dev.log*
+/dev-server.log*
 
 # Private Keys & Archives
 *.pem
 *.key
 *.zip
 
-# Testing & Coverage
+# Testing & Coverage / Playwright temp reports & local auth state
 /coverage
 /test-results
 /playwright-report
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+/test-artifacts/
+/playwright-temp/
+*.trace.zip
+auth-state.json
+storage-state.json
+*auth-state*.json
+*.storageState.json
 /tests/fixtures/video/generated
 /tests/fixtures/video/.generated.staging-*
 /tests/fixtures/video/.generated.backup-*

@@ -10,6 +10,7 @@ const WORKSPACE_LINKS = [
   { href: "/dashboard/projects", label: "Projects" },
   { href: "/dashboard/community", label: "Community" },
   { href: "/dashboard/internships", label: "Careers" },
+  { href: "/dashboard/settings", label: "Settings" },
 ] as const;
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {

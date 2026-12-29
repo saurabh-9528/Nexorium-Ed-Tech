@@ -5,6 +5,7 @@ import {
   resubmitStudentVerification,
   reviewStudentVerification,
   saveStudentAcademics,
+  uploadStudentVerificationDoc,
 } from "@/modules/students/services/students.service";
 import type { CollegesRepository } from "@/modules/colleges/repositories/colleges.repository";
 import type { CollegeDTO } from "@/modules/colleges/types/colleges.types";
@@ -286,5 +287,71 @@ describe("students.service", () => {
     await expect(
       getVerificationDocSignedUrl(adminOfCollegeB, "student-1", deps)
     ).rejects.toMatchObject({ statusCode: 403, code: "FORBIDDEN" });
+  });
+
+  it("rejects zero-byte document uploads without touching storage, DB, or audit logs (DEFECT-P05C-02)", async () => {
+    const existingProfile = makeStudentProfile({
+      idProofStoragePath: "student-1/existing-valid.pdf",
+      verificationStatus: "rejected",
+    });
+    const repo = makeStudentsRepo(existingProfile);
+    const uploadSpy = vi.spyOn(repo, "uploadVerificationDocToStorage");
+    const updatePathSpy = vi.spyOn(repo, "updateVerificationDocPath");
+    const auditSpy = vi.fn();
+
+    await expect(
+      uploadStudentVerificationDoc(
+        "student-1",
+        Buffer.alloc(0),
+        "application/pdf",
+        meta,
+        {
+          studentsRepo: repo,
+          collegesRepo: makeCollegesRepo(partnerCollege),
+          rateLimiter: new InMemoryRateLimiter(),
+          audit: auditSpy,
+          notificationDeps: createNotificationTestDeps().deps,
+        }
+      )
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: "VALIDATION_ERROR",
+      message: "Empty files are not allowed. Please upload a valid document.",
+    });
+
+    expect(uploadSpy).not.toHaveBeenCalled();
+    expect(updatePathSpy).not.toHaveBeenCalled();
+    expect(auditSpy).not.toHaveBeenCalled();
+  });
+
+  it("replaces a document safely without modifying storage when replacement fails validation (DEFECT-P05C-02)", async () => {
+    const existingProfile = makeStudentProfile({
+      idProofStoragePath: "student-1/existing-valid.pdf",
+      verificationStatus: "rejected",
+    });
+    const repo = makeStudentsRepo(existingProfile);
+    const uploadSpy = vi.spyOn(repo, "uploadVerificationDocToStorage");
+    const updatePathSpy = vi.spyOn(repo, "updateVerificationDocPath");
+    const auditSpy = vi.fn();
+
+    await expect(
+      uploadStudentVerificationDoc(
+        "student-1",
+        Buffer.from("not a valid pdf"),
+        "application/pdf",
+        meta,
+        {
+          studentsRepo: repo,
+          collegesRepo: makeCollegesRepo(partnerCollege),
+          rateLimiter: new InMemoryRateLimiter(),
+          audit: auditSpy,
+          notificationDeps: createNotificationTestDeps().deps,
+        }
+      )
+    ).rejects.toMatchObject({ statusCode: 400, code: "VALIDATION_ERROR" });
+
+    expect(uploadSpy).not.toHaveBeenCalled();
+    expect(updatePathSpy).not.toHaveBeenCalled();
+    expect(auditSpy).not.toHaveBeenCalled();
   });
 });

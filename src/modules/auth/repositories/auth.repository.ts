@@ -11,6 +11,7 @@ export interface AuthRepository {
   getProfileById(userId: string): Promise<AuthUserProfile | null>;
   getRolesByUserId(userId: string): Promise<UserRoleRecord[]>;
   isPartnerCollegeActive(collegeId: string): Promise<boolean>;
+  getSessionCreatedAt?(sessionId: string, userId: string): Promise<string | null>;
 }
 
 export class SupabaseAuthRepository implements AuthRepository {
@@ -18,7 +19,9 @@ export class SupabaseAuthRepository implements AuthRepository {
     const admin = getSupabaseAdminClient();
     const { data, error } = await admin
       .from("profiles")
-      .select("id, email, full_name, mobile, account_status, is_active")
+      .select(
+        "id, email, full_name, mobile, account_status, is_active, session_revoked_at, deactivated_at"
+      )
       .eq("id", userId)
       .maybeSingle();
 
@@ -33,6 +36,8 @@ export class SupabaseAuthRepository implements AuthRepository {
       mobile: (data.mobile as string | null) ?? null,
       accountStatus: data.account_status as AccountStatus,
       isActive: Boolean(data.is_active),
+      sessionRevokedAt: (data.session_revoked_at as string | null) ?? null,
+      deactivatedAt: (data.deactivated_at as string | null) ?? null,
     };
   }
 
@@ -68,6 +73,23 @@ export class SupabaseAuthRepository implements AuthRepository {
     }
 
     return Boolean(data.is_partner) && Boolean(data.is_active);
+  }
+
+  async getSessionCreatedAt(
+    sessionId: string,
+    userId: string
+  ): Promise<string | null> {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin.rpc("get_auth_session_created_at", {
+      p_session_id: sessionId,
+      p_user_id: userId,
+    });
+
+    if (error || !data) {
+      return null;
+    }
+
+    return typeof data === "string" ? data : null;
   }
 }
 

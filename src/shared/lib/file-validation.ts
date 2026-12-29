@@ -84,7 +84,11 @@ export function validateVerificationDocumentBuffer(
   declaredMimeType: string
 ): ValidatedFileResult {
   if (buffer.length === 0) {
-    throw new ApiError(400, "VALIDATION_ERROR", "Uploaded file is empty.");
+    throw new ApiError(
+      400,
+      "VALIDATION_ERROR",
+      "Empty files are not allowed. Please upload a valid document."
+    );
   }
 
   if (buffer.length > MAX_VERIFICATION_DOC_BYTES) {

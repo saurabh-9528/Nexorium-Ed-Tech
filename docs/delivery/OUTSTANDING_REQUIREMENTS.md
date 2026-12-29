@@ -1,6 +1,6 @@
 # Nexorium Ed Tech — Outstanding Requirements & External Dependencies
 
-**Updated:** 2026-12-27 (Batch 05 Completion)
+**Updated:** 2026-12-29 (Phase 08C — release candidate staging)
 
 ---
 
@@ -10,11 +10,17 @@
 | :--- | :--- | :--- | :--- |
 | `EXT-RZP-1` | P0 | Hosted Razorpay test-mode checkout & webhook delivery on staging | Pending External |
 | `EXT-RZP-2` | P1 | Live Razorpay test-mode `GET /v1/orders?receipt=...` recovery check | Pending External |
-| `EXT-DB-1` | P0 | Staging migration sequence (`000001` → `000002` → preflight → `000003` → `000004`–`000007` → `20261227000001`) | Pending External |
+| `EXT-DB-1` | P0 | Cloud migrations 1–29 applied and owner-verified on Supabase Cloud (latest: `20261229000003_phase07c_search_security_hardening.sql`); `search_colleges_ranked` is `SECURITY INVOKER`, pinned empty `search_path`, `EXECUTE` restricted to `service_role`. Manually verified by project owner — do NOT re-apply. | Verified (cloud) |
 | `EXT-DB-2` | P1 | Run `tests/db/bug017-reconciliation-audit.sql` on staging prior to rollout | Pending External |
 | `EXT-MUX-1` | P0 | Audit Mux assets for `playback_policies: ["signed"]` and active signing keys | Pending External |
 | `EXT-MUX-2` | P0 | Verify real Mux-hosted signed HLS playback & expired-token rejection on staging | Pending External |
 | `EXT-PROD-1` | P0 | Separate manual production deployment approval & pre-migration backup | Pending External |
+| `EXT-AISHE-1` | P0 | Real AISHE data import / publication of AISHE-derived directory data | Pending — blocked until written DoHE permission is archived (see `docs/compliance/`). Path C (College Not Listed) onboarding remains in use; no real AISHE datasets are imported or published. | Pending External |
+
+> **Deployment status note:** Cloud migration verification is independent of application code deployment.
+> Owner-verified migrations 1–29 on Supabase Cloud do **not** mean the latest application code is deployed.
+> The application code on `staging/nexorium-v1` is **not yet deployed** to staging or production; deployment of
+> the release candidate remains a separate pending step (see `EXT-PROD-1`).
 
 ## 2. Environment Configuration Prerequisites
 
@@ -29,7 +35,7 @@
 
 | ID | Priority | Description | Status |
 | :--- | :--- | :--- | :--- |
-| `P1-T01-CI` | P2 | Add CI workflow for PostgreSQL 16 test suites & read-only reconciliation audit | Locally Implemented (`.github/workflows/ci.yml`) — Pending first GitHub Actions run |
+| `P1-T01-CI` | P2 | Add CI workflow for PostgreSQL 17 test suites & read-only reconciliation audit | Locally Implemented (`.github/workflows/ci.yml`) — Pending first GitHub Actions run |
 | `DEP-AUDIT-1` | P1 | Triage 6 reported `npm audit` vulnerabilities (do **not** run `npm audit fix --force`) | External Verification Required (offline sandbox `ENOTFOUND registry.npmjs.org`) |
 | `QA-BUG-001` | P1 | Validate Report-Only CSP logs on staging and switch `Content-Security-Policy-Report-Only` to enforced `Content-Security-Policy` | Locally Implemented (Report-Only) — Pending Staging Validation |
 | `QA-BUG-011` | P2 | Prune extraneous `@img/sharp-wasm32` & `@emnapi/runtime` via online `npm ci`; `middleware.ts` -> `proxy.ts` completed in BUG-004; `vitest.config.ts` -> `vitest.config.mts` completed in BUG-006 | Partially Completed (Proxy and Vitest ESM config migrated); online `npm ci` prune remains pending |

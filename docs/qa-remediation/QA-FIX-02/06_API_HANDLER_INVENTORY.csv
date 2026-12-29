@@ -1,0 +1,82 @@
+Handler ID,Route,Method,Source File,Execution Method,Result
+API-001,/auth/callback,GET,src/app/(auth)/auth/callback/route.ts,STATIC SOURCE REVIEW,NOT RUN
+API-002,/api/internal/notifications/process,GET,src/app/api/internal/notifications/process/route.ts,REAL LOCAL HTTP,PASS (fail-closed 503)
+API-003,/api/v1/admin/audit-logs,GET,src/app/api/v1/admin/audit-logs/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-004,/api/v1/admin/colleges/requests/[requestId],PATCH,src/app/api/v1/admin/colleges/requests/[requestId]/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-005,/api/v1/admin/colleges/requests,GET,src/app/api/v1/admin/colleges/requests/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-006,/api/v1/admin/notifications/announce,POST,src/app/api/v1/admin/notifications/announce/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-007,/api/v1/admin/students/[userId]/verification-doc-url,GET,src/app/api/v1/admin/students/[userId]/verification-doc-url/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-008,/api/v1/admin/students/[userId]/verify,PATCH,src/app/api/v1/admin/students/[userId]/verify/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-009,/api/v1/admin/students/verifications,GET,src/app/api/v1/admin/students/verifications/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-010,/api/v1/admin/users/[userId]/roles,POST,src/app/api/v1/admin/users/[userId]/roles/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-011,/api/v1/admin/users/[userId]/status,PATCH,src/app/api/v1/admin/users/[userId]/status/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-012,/api/v1/analytics/me,GET,src/app/api/v1/analytics/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-013,/api/v1/assessments/[assignmentId]/submission/me/file,GET,src/app/api/v1/assessments/[assignmentId]/submission/me/file/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-014,/api/v1/assessments/[assignmentId]/submission/me,GET,src/app/api/v1/assessments/[assignmentId]/submission/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-015,/api/v1/assessments/[assignmentId]/submissions,GET,src/app/api/v1/assessments/[assignmentId]/submissions/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-016,/api/v1/assessments/[assignmentId]/submit,POST,src/app/api/v1/assessments/[assignmentId]/submit/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-017,/api/v1/assessments/submissions/[submissionId]/file,GET,src/app/api/v1/assessments/submissions/[submissionId]/file/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-018,/api/v1/assessments/submissions/[submissionId]/grade,PATCH,src/app/api/v1/assessments/submissions/[submissionId]/grade/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-019,/api/v1/auth/login,POST,src/app/api/v1/auth/login/route.ts,STATIC SOURCE REVIEW,NOT RUN
+API-020,/api/v1/auth/logout,POST,src/app/api/v1/auth/logout/route.ts,STATIC SOURCE REVIEW,NOT RUN
+API-021,/api/v1/auth/me,GET,src/app/api/v1/auth/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-022,/api/v1/auth/recover,POST,src/app/api/v1/auth/recover/route.ts,STATIC SOURCE REVIEW,NOT RUN
+API-023,/api/v1/auth/register,POST,src/app/api/v1/auth/register/route.ts,STATIC SOURCE REVIEW,NOT RUN
+API-024,/api/v1/auth/resend-verification,POST,src/app/api/v1/auth/resend-verification/route.ts,STATIC SOURCE REVIEW,NOT RUN
+API-025,/api/v1/auth/update-password,POST,src/app/api/v1/auth/update-password/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-026,/api/v1/certificates/[certificateId]/revoke,PATCH,src/app/api/v1/certificates/[certificateId]/revoke/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-027,/api/v1/certificates/issue,POST,src/app/api/v1/certificates/issue/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-028,/api/v1/certificates/me,GET,src/app/api/v1/certificates/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-029,/api/v1/certificates/verify/[code],GET,src/app/api/v1/certificates/verify/[code]/route.ts,STATIC SOURCE REVIEW,NOT RUN
+API-030,/api/v1/college-admin/placements/summary,GET,src/app/api/v1/college-admin/placements/summary/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-031,/api/v1/colleges/[collegeId]/approved-students,POST,src/app/api/v1/colleges/[collegeId]/approved-students/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-032,/api/v1/colleges/requests,POST,src/app/api/v1/colleges/requests/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-033,/api/v1/colleges,GET,src/app/api/v1/colleges/route.ts,STATIC SOURCE REVIEW,NOT RUN
+API-034,/api/v1/community/posts/[postId]/moderate,PATCH,src/app/api/v1/community/posts/[postId]/moderate/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-035,/api/v1/community/posts/[postId]/replies,POST,src/app/api/v1/community/posts/[postId]/replies/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-036,/api/v1/community/posts/[postId],GET,src/app/api/v1/community/posts/[postId]/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-037,/api/v1/community/posts,GET,src/app/api/v1/community/posts/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-038,/api/v1/community/posts,POST,src/app/api/v1/community/posts/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-039,/api/v1/courses/[courseId]/assignments,GET,src/app/api/v1/courses/[courseId]/assignments/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-040,/api/v1/courses/[courseId]/assignments,POST,src/app/api/v1/courses/[courseId]/assignments/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-041,/api/v1/courses/[courseId]/lessons/[lessonId]/playback,GET,src/app/api/v1/courses/[courseId]/lessons/[lessonId]/playback/route.ts,REAL LOCAL HTTP + UNIT TEST,PASS
+API-042,/api/v1/courses/[courseId]/modules/[moduleId]/lessons,POST,src/app/api/v1/courses/[courseId]/modules/[moduleId]/lessons/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-043,/api/v1/courses/[courseId]/modules,POST,src/app/api/v1/courses/[courseId]/modules/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-044,/api/v1/courses/[courseId],GET,src/app/api/v1/courses/[courseId]/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-045,/api/v1/courses/[courseId],PATCH,src/app/api/v1/courses/[courseId]/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-046,/api/v1/courses,GET,src/app/api/v1/courses/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-047,/api/v1/courses,POST,src/app/api/v1/courses/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-048,/api/v1/enrollments/[courseId]/lessons/[lessonId]/complete,POST,src/app/api/v1/enrollments/[courseId]/lessons/[lessonId]/complete/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-049,/api/v1/enrollments/[courseId]/lessons/[lessonId]/progress,GET,src/app/api/v1/enrollments/[courseId]/lessons/[lessonId]/progress/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-050,/api/v1/enrollments/[courseId]/lessons/[lessonId]/progress,PUT,src/app/api/v1/enrollments/[courseId]/lessons/[lessonId]/progress/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-051,/api/v1/enrollments/me,GET,src/app/api/v1/enrollments/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-052,/api/v1/enrollments,POST,src/app/api/v1/enrollments/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-053,/api/v1/health,GET,src/app/api/v1/health/route.ts,REAL LOCAL HTTP,PASS
+API-054,/api/v1/internships/[opportunityId]/apply,POST,src/app/api/v1/internships/[opportunityId]/apply/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-055,/api/v1/internships,GET,src/app/api/v1/internships/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-056,/api/v1/internships,POST,src/app/api/v1/internships/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-057,/api/v1/notifications/me,GET,src/app/api/v1/notifications/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-058,/api/v1/notifications/read,PATCH,src/app/api/v1/notifications/read/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-059,/api/v1/partner/applications/[applicationId]/resume-url,GET,src/app/api/v1/partner/applications/[applicationId]/resume-url/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-060,/api/v1/partner/applications/[applicationId]/status,PATCH,src/app/api/v1/partner/applications/[applicationId]/status/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-061,/api/v1/partner/opportunities/[opportunityId]/applications,GET,src/app/api/v1/partner/opportunities/[opportunityId]/applications/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-062,/api/v1/payments/me,GET,src/app/api/v1/payments/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-063,/api/v1/payments/orders,POST,src/app/api/v1/payments/orders/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-064,/api/v1/payments/status,GET,src/app/api/v1/payments/status/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-065,/api/v1/payments/verify,POST,src/app/api/v1/payments/verify/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-066,/api/v1/placements/[opportunityId]/apply,POST,src/app/api/v1/placements/[opportunityId]/apply/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-067,/api/v1/placements,GET,src/app/api/v1/placements/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-068,/api/v1/placements,POST,src/app/api/v1/placements/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-069,/api/v1/projects/[projectId]/join,POST,src/app/api/v1/projects/[projectId]/join/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-070,/api/v1/projects/[projectId]/milestones,POST,src/app/api/v1/projects/[projectId]/milestones/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-071,/api/v1/projects/milestones/[milestoneId]/review,PATCH,src/app/api/v1/projects/milestones/[milestoneId]/review/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-072,/api/v1/projects/milestones/[milestoneId]/submit,PATCH,src/app/api/v1/projects/milestones/[milestoneId]/submit/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-073,/api/v1/projects,GET,src/app/api/v1/projects/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-074,/api/v1/projects,POST,src/app/api/v1/projects/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-075,/api/v1/students/me/academics,PUT,src/app/api/v1/students/me/academics/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-076,/api/v1/students/me/resubmit,POST,src/app/api/v1/students/me/resubmit/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-077,/api/v1/students/me,GET,src/app/api/v1/students/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-078,/api/v1/students/me/verification-doc,POST,src/app/api/v1/students/me/verification-doc/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-079,/api/v1/users/me,GET,src/app/api/v1/users/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-080,/api/v1/users/me,PATCH,src/app/api/v1/users/me/route.ts,STATIC SOURCE REVIEW + SERVICE INTEGRATION,BLOCKED
+API-081,/api/v1/webhooks/razorpay,POST,src/app/api/v1/webhooks/razorpay/route.ts,REAL LOCAL HTTP + UNIT TEST,PASS

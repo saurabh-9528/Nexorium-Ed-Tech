@@ -11,7 +11,13 @@ export const studentAcademicsSchema = z
     registrationCategory: registrationCategorySchema,
     state: z.string().trim().min(2, "State is required.").max(100),
     district: z.string().trim().min(2, "District is required.").max(100),
-    universityName: z.string().trim().min(2, "University name is required.").max(250),
+    universityName: z
+      .string()
+      .trim()
+      .max(250)
+      .nullable()
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : null)),
     collegeId: z.string().uuid("collegeId must be a valid UUID.").nullable().optional(),
     collegeAdditionRequestId: z
       .string()
@@ -44,6 +50,16 @@ export const studentAcademicsSchema = z
         code: z.ZodIssueCode.custom,
         path: ["collegeNameSnapshot"],
         message: "collegeNameSnapshot is required for unlisted college registration.",
+      });
+    }
+    if (
+      val.registrationCategory === "unlisted_college" &&
+      (!val.universityName || val.universityName.length < 2)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["universityName"],
+        message: "University name is required.",
       });
     }
   });

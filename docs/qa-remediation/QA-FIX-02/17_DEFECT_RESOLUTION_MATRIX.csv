@@ -1,0 +1,5 @@
+Defect ID,Severity,Summary,Resolution Status
+QA-BUG-014,S3 - Medium,Missing mobile navigation menu (<768px) — all workspace links hidden with no toggle,RESOLVED AND EXECUTED (unit render + build + lint + E2E)
+QA-BUG-015,S4 - Low,Error fallback rendered bare <div> with no <h1> landmark and legacy text-rose-700,RESOLVED LOCALLY (build + lint verified)
+QA-BUG-016,S4 - Low,JSX prop literal used HTML entity &amp; instead of '&',RESOLVED LOCALLY (build + lint verified)
+QA-BUG-017,S4 - Low,Silent .catch(() => ...) fallback on secondary course/college loads may mask transient DB outages,OPEN (low-risk observability debt)

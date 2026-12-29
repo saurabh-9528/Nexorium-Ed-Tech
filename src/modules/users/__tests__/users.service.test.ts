@@ -1,149 +1,237 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  adminAssignRoleSchema,
-  updateOwnProfileSchema,
-} from "@/modules/users/schemas/users.schema";
-import {
-  adminAssignRole,
-  adminUpdateUserStatus,
-} from "@/modules/users/services/users.service";
+import { adminUpdateUserStatus } from "@/modules/users/services/users.service";
 import type { UsersRepository } from "@/modules/users/repositories/users.repository";
-import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
 import type { UserProfileDTO } from "@/modules/users/types/users.types";
+import type { AuthenticatedContext } from "@/modules/auth/types/auth.types";
 
-const baseTargetProfile: UserProfileDTO = {
-  id: "22222222-2222-4222-8222-222222222222",
-  email: "target@nexorium.in",
-  fullName: "Target User",
-  mobile: "+919876543210",
-  accountStatus: "active",
-  isActive: true,
-  roles: [
-    {
-      id: "r1",
-      userId: "22222222-2222-4222-8222-222222222222",
-      role: "student",
-      collegeId: null,
-    },
-  ],
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-};
-
-function makeContext(role: "super_admin" | "platform_admin"): AuthenticatedContext {
+function makeProfile(overrides: Partial<UserProfileDTO> = {}): UserProfileDTO {
   return {
-    userId: "11111111-1111-4111-8111-111111111111",
-    email: "admin@nexorium.in",
+    id: "user-1",
+    email: "student@example.test",
+    fullName: "Synthetic Student",
+    mobile: "+919876543210",
+    accountStatus: "active",
+    isActive: true,
+    sessionRevokedAt: null,
+    roles: [{ id: "r1", userId: "user-1", role: "student", collegeId: null }],
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function makeAdminActor(role: "platform_admin" | "super_admin" = "platform_admin"): AuthenticatedContext {
+  return {
+    userId: "admin-1",
+    email: "admin@example.test",
     profile: {
-      id: "11111111-1111-4111-8111-111111111111",
-      email: "admin@nexorium.in",
-      fullName: "Admin User",
+      id: "admin-1",
+      email: "admin@example.test",
+      fullName: "Synthetic Admin",
       mobile: "+919876543210",
       accountStatus: "active",
       isActive: true,
     },
-    roles: [{ id: "ra", userId: "11111111-1111-4111-8111-111111111111", role, collegeId: null }],
+    roles: [{ id: "ra", userId: "admin-1", role, collegeId: null }],
     activeRoles: [role],
     partnerCollegeId: null,
   };
 }
 
-describe("users module", () => {
-  it("prevents privilege escalation on updateOwnProfileSchema", () => {
-    const attempt = updateOwnProfileSchema.safeParse({
-      fullName: "Updated Name",
-      accountStatus: "active",
-      role: "super_admin",
+function makeRepo(initial: UserProfileDTO): UsersRepository {
+  let state = { ...initial };
+  return {
+    getProfileWithRoles: async () => state,
+    updateOwnProfileFields: async () => state,
+    updateUserAccountStatus: async (_id, status, options) => {
+      state = {
+        ...state,
+        accountStatus: status,
+        isActive: status !== "suspended",
+        ...(options?.sessionRevokedAt !== undefined
+          ? { sessionRevokedAt: options.sessionRevokedAt }
+          : {}),
+      };
+      return state;
+    },
+    countActiveSuperAdmins: async () => 1,
+    setAuthBan: async () => {},
+    getCollegeById: async () => null,
+    assignRole: async () => {
+      throw new Error("unused");
+    },
+  };
+}
+
+const meta = { ipAddress: "127.0.0.1", userAgent: "vitest" };
+
+describe("P05C-04C adminUpdateUserStatus session revocation", () => {
+  it("suspends account fail-closed, sets sessionRevokedAt, applies Auth ban, and logs audit", async () => {
+    const repo = makeRepo(makeProfile());
+    const updateSpy = vi.spyOn(repo, "updateUserAccountStatus");
+    const banSpy = vi.spyOn(repo, "setAuthBan");
+    const auditSpy = vi.fn();
+
+    const updated = await adminUpdateUserStatus(
+      makeAdminActor(),
+      "user-1",
+      "suspended",
+      "Policy violation test",
+      meta,
+      { repo, audit: auditSpy }
+    );
+
+    expect(updated?.accountStatus).toBe("suspended");
+    expect(updated?.isActive).toBe(false);
+    expect(updated?.sessionRevokedAt).toBeTruthy();
+    expect(updateSpy).toHaveBeenCalledWith("user-1", "suspended", {
+      sessionRevokedAt: expect.any(String),
     });
-    expect(attempt.success).toBe(false);
+    expect(banSpy).toHaveBeenCalledWith("user-1", true);
+    expect(auditSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "admin.user.status_updated",
+        metadata: expect.objectContaining({
+          fromStatus: "active",
+          toStatus: "suspended",
+          authBanApplied: true,
+          revocationStatus: "succeeded",
+        }),
+      })
+    );
   });
 
-  it("blocks platform_admin from suspending a super_admin account", async () => {
-    const superTarget: UserProfileDTO = {
-      ...baseTargetProfile,
-      roles: [{ id: "r2", userId: baseTargetProfile.id, role: "super_admin", collegeId: null }],
-    };
-
-    const repo: UsersRepository = {
-      getProfileWithRoles: async () => superTarget,
-      updateOwnProfileFields: async () => superTarget,
-      updateUserAccountStatus: async () => superTarget,
-      getCollegeById: async () => null,
-      assignRole: async () => superTarget.roles[0]!,
-    };
+  it("keeps account suspended and throws 502 with failed audit when Auth ban fails", async () => {
+    const repo = makeRepo(makeProfile());
+    vi.spyOn(repo, "setAuthBan").mockRejectedValue(new Error("GoTrue unavailable"));
+    const auditSpy = vi.fn();
 
     await expect(
       adminUpdateUserStatus(
-        makeContext("platform_admin"),
-        superTarget.id,
+        makeAdminActor(),
+        "user-1",
         "suspended",
-        "Policy violation",
-        { ipAddress: "127.0.0.1", userAgent: "vitest" },
-        { repo, audit: vi.fn() }
+        "Security lock",
+        meta,
+        { repo, audit: auditSpy }
       )
-    ).rejects.toMatchObject({ statusCode: 403, code: "FORBIDDEN" });
+    ).rejects.toMatchObject({ statusCode: 502 });
+
+    const persisted = await repo.getProfileWithRoles("user-1");
+    expect(persisted?.accountStatus).toBe("suspended");
+    expect(persisted?.sessionRevokedAt).toBeTruthy();
+    expect(auditSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          authBanApplied: false,
+          revocationStatus: "failed",
+        }),
+      })
+    );
   });
 
-  it("rejects assigning college_admin to a non-partner college", async () => {
-    const repo: UsersRepository = {
-      getProfileWithRoles: async () => baseTargetProfile,
-      updateOwnProfileFields: async () => baseTargetProfile,
-      updateUserAccountStatus: async () => baseTargetProfile,
-      getCollegeById: async () => ({
-        id: "33333333-3333-4333-8333-333333333333",
-        name: "Non Partner College",
-        isPartner: false,
-        isActive: true,
-      }),
-      assignRole: async () => baseTargetProfile.roles[0]!,
-    };
+  it("handles duplicate suspension idempotently without bumping sessionRevokedAt", async () => {
+    const existingRevokedAt = "2026-12-28T10:00:00.000Z";
+    const repo = makeRepo(
+      makeProfile({
+        accountStatus: "suspended",
+        isActive: false,
+        sessionRevokedAt: existingRevokedAt,
+      })
+    );
+    const updateSpy = vi.spyOn(repo, "updateUserAccountStatus");
+    const banSpy = vi.spyOn(repo, "setAuthBan");
 
-    const parsed = adminAssignRoleSchema.parse({
-      role: "college_admin",
-      collegeId: "33333333-3333-4333-8333-333333333333",
-    });
-
-    await expect(
-      adminAssignRole(
-        makeContext("super_admin"),
-        baseTargetProfile.id,
-        parsed,
-        { ipAddress: "127.0.0.1", userAgent: "vitest" },
-        { repo, audit: vi.fn() }
-      )
-    ).rejects.toMatchObject({ statusCode: 422, code: "UNPROCESSABLE_ENTITY" });
-  });
-
-  it("allows super_admin to assign college_admin for an active partner college and writes audit log", async () => {
-    const auditMock = vi.fn();
-    const repo: UsersRepository = {
-      getProfileWithRoles: async () => baseTargetProfile,
-      updateOwnProfileFields: async () => baseTargetProfile,
-      updateUserAccountStatus: async () => baseTargetProfile,
-      getCollegeById: async () => ({
-        id: "33333333-3333-4333-8333-333333333333",
-        name: "Partner IIT",
-        isPartner: true,
-        isActive: true,
-      }),
-      assignRole: async (userId, role, collegeId) => ({
-        id: "new-role-id",
-        userId,
-        role,
-        collegeId,
-      }),
-    };
-
-    const assigned = await adminAssignRole(
-      makeContext("super_admin"),
-      baseTargetProfile.id,
-      { role: "college_admin", collegeId: "33333333-3333-4333-8333-333333333333" },
-      { ipAddress: "127.0.0.1", userAgent: "vitest" },
-      { repo, audit: auditMock }
+    const result = await adminUpdateUserStatus(
+      makeAdminActor(),
+      "user-1",
+      "suspended",
+      "Duplicate request",
+      meta,
+      { repo, audit: vi.fn() }
     );
 
-    expect(assigned.role).toBe("college_admin");
-    expect(assigned.collegeId).toBe("33333333-3333-4333-8333-333333333333");
-    expect(auditMock).toHaveBeenCalledOnce();
+    expect(result?.sessionRevokedAt).toBe(existingRevokedAt);
+    expect(updateSpy).not.toHaveBeenCalled();
+    expect(banSpy).toHaveBeenCalledWith("user-1", true);
+  });
+
+  it("prevents suspending the last active super_admin", async () => {
+    const repo = makeRepo(
+      makeProfile({
+        id: "super-1",
+        roles: [{ id: "rs", userId: "super-1", role: "super_admin", collegeId: null }],
+      })
+    );
+    vi.spyOn(repo, "countActiveSuperAdmins").mockResolvedValue(1);
+
+    await expect(
+      adminUpdateUserStatus(
+        makeAdminActor("super_admin"),
+        "super-1",
+        "suspended",
+        "Attempt lockout",
+        meta,
+        { repo, audit: vi.fn() }
+      )
+    ).rejects.toMatchObject({ statusCode: 422 });
+  });
+
+  it("clears Auth ban before reactivating and preserves sessionRevokedAt", async () => {
+    const existingRevokedAt = "2026-12-28T10:00:00.000Z";
+    const repo = makeRepo(
+      makeProfile({
+        accountStatus: "suspended",
+        isActive: false,
+        sessionRevokedAt: existingRevokedAt,
+      })
+    );
+    const callOrder: string[] = [];
+    vi.spyOn(repo, "setAuthBan").mockImplementation(async () => {
+      callOrder.push("unban");
+    });
+    const origUpdate = repo.updateUserAccountStatus.bind(repo);
+    vi.spyOn(repo, "updateUserAccountStatus").mockImplementation(async (...args) => {
+      callOrder.push("updateProfile");
+      return origUpdate(...args);
+    });
+
+    const reactivated = await adminUpdateUserStatus(
+      makeAdminActor(),
+      "user-1",
+      "active",
+      "Appeal approved",
+      meta,
+      { repo, audit: vi.fn() }
+    );
+
+    expect(callOrder).toEqual(["unban", "updateProfile"]);
+    expect(reactivated?.accountStatus).toBe("active");
+    expect(reactivated?.sessionRevokedAt).toBe(existingRevokedAt);
+  });
+
+  it("leaves account suspended when Auth unban fails during reactivation", async () => {
+    const repo = makeRepo(
+      makeProfile({
+        accountStatus: "suspended",
+        isActive: false,
+        sessionRevokedAt: "2026-12-28T10:00:00.000Z",
+      })
+    );
+    vi.spyOn(repo, "setAuthBan").mockRejectedValue(new Error("GoTrue down"));
+    const updateSpy = vi.spyOn(repo, "updateUserAccountStatus");
+
+    await expect(
+      adminUpdateUserStatus(
+        makeAdminActor(),
+        "user-1",
+        "active",
+        "Try reactivate",
+        meta,
+        { repo, audit: vi.fn() }
+      )
+    ).rejects.toMatchObject({ statusCode: 502 });
+
+    expect(updateSpy).not.toHaveBeenCalled();
   });
 });

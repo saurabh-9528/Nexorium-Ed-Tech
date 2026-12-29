@@ -1,0 +1,11 @@
+Journey ID,Title,Local Status,Method,Blocker
+JOURNEY-01,Student Register -> Verify -> Free Enroll -> Grade -> Cert,PARTIALLY VERIFIED,Unit + PG16 + Component Harness,No local Supabase Auth / Storage
+JOURNEY-02,Paid Course -> Simulated Razorpay -> Webhook -> Signed HLS,PARTIALLY VERIFIED,PG16 + Mocked Checkout E2E + HLS E2E,"EXT-RZP-1, EXT-MUX-1/2"
+JOURNEY-03,Instructor Draft -> Module/Lesson -> Publish -> Grade,PARTIALLY VERIFIED,PG16 + Playwright Harness,No local Supabase Auth session
+JOURNEY-04,Unlisted College Request -> Atomic Approval -> Notify,PARTIALLY VERIFIED,PG16 college-approval + notification suites,Live Resend delivery
+JOURNEY-05,Project -> Join -> Milestone -> Mentor Review,PARTIALLY VERIFIED,Unit + Ownership Tests,No local Supabase Auth session
+JOURNEY-06,Partner Opportunity -> Apply -> Status -> Notify,PARTIALLY VERIFIED,Unit + Public E2E,No local Supabase Auth session
+JOURNEY-07,Admin Users -> College Verify -> Announce -> Audit Log,PARTIALLY VERIFIED,PG16 + Unit + Harness,No local Supabase Auth session
+JOURNEY-08,Assignment Resubmission -> Grading -> Feedback,PARTIALLY VERIFIED,PG16 + Playwright Harness,No local Supabase Auth session
+JOURNEY-09,HLS Playback -> Save Progress -> New Context -> Resume,PASS (Synthetic HLS),2-Context Playwright E2E + PG16,EXT-MUX-2 for live Mux
+JOURNEY-10,Notification Event -> Outbox -> Worker -> Read,PASS (PG16 Isolated),PG16 worker + events suites (25/25),RESEND_API_KEY for real email

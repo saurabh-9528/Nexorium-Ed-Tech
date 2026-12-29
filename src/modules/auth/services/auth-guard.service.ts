@@ -17,12 +17,66 @@ export interface AuthGuardOptions {
   requirePartnerCollegeAdmin?: boolean;
 }
 
+export interface SessionUser {
+  id: string;
+  email?: string | null;
+  sessionId?: string | null;
+}
+
 export interface AuthGuardDeps {
-  getSessionUser: () => Promise<{ id: string; email?: string | null } | null>;
+  getSessionUser: () => Promise<SessionUser | null>;
   repo: AuthRepository;
 }
 
-async function defaultGetSessionUser(): Promise<{ id: string; email?: string | null } | null> {
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function extractSessionIdFromJwt(accessToken: string | undefined): string | null {
+  if (!accessToken) {
+    return null;
+  }
+  const parts = accessToken.split(".");
+  if (parts.length !== 3 || !parts[1]) {
+    return null;
+  }
+  try {
+    const payload = JSON.parse(
+      Buffer.from(parts[1], "base64url").toString("utf8")
+    ) as { session_id?: unknown };
+    if (
+      typeof payload.session_id === "string" &&
+      UUID_PATTERN.test(payload.session_id)
+    ) {
+      return payload.session_id;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function isSessionRevoked(
+  sessionRevokedAt: string | null | undefined,
+  sessionCreatedAt: string | null | undefined
+): boolean {
+  if (!sessionRevokedAt) {
+    return false;
+  }
+  const revokedMs = Date.parse(sessionRevokedAt);
+  if (Number.isNaN(revokedMs)) {
+    return true;
+  }
+  if (!sessionCreatedAt) {
+    return true;
+  }
+  const createdMs = Date.parse(sessionCreatedAt);
+  if (Number.isNaN(createdMs)) {
+    return true;
+  }
+  return createdMs <= revokedMs;
+}
+
+async function defaultGetSessionUser(): Promise<SessionUser | null> {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -31,7 +85,14 @@ async function defaultGetSessionUser(): Promise<{ id: string; email?: string | n
   if (error || !user) {
     return null;
   }
-  return { id: user.id, email: user.email ?? null };
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    sessionId: extractSessionIdFromJwt(session?.access_token),
+  };
 }
 
 export async function requireAuth(
@@ -55,8 +116,37 @@ export async function requireAuth(
     throw new ApiError(
       403,
       "FORBIDDEN",
-      "Your account has been suspended. Please contact support."
+      "Your account has been suspended. Please contact support for assistance."
     );
+  }
+
+  if (profile.deactivatedAt) {
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "Your account is deactivated pending deletion. Recover your account before the 30-day deadline to restore access."
+    );
+  }
+
+  if (profile.sessionRevokedAt) {
+    if (!sessionUser.sessionId || !deps.repo.getSessionCreatedAt) {
+      throw new ApiError(
+        401,
+        "UNAUTHORIZED",
+        "Your session has been revoked. Please sign in again."
+      );
+    }
+    const sessionCreatedAt = await deps.repo.getSessionCreatedAt(
+      sessionUser.sessionId,
+      sessionUser.id
+    );
+    if (isSessionRevoked(profile.sessionRevokedAt, sessionCreatedAt)) {
+      throw new ApiError(
+        401,
+        "UNAUTHORIZED",
+        "Your session has been revoked. Please sign in again."
+      );
+    }
   }
 
   const roles = await deps.repo.getRolesByUserId(sessionUser.id);

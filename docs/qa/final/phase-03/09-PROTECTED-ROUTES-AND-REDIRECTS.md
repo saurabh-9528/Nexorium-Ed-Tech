@@ -1,0 +1,5 @@
+# Phase 03 - Protected Routes and Redirects
+
+- **Anonymous Routes (Category C — `PASS`):** Public & auth routes (`/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/courses`, `/colleges`, `/careers`, `/verify-email`) return HTTP `200`. Protected dashboard routes (`/dashboard`, `/dashboard/profile`, `/dashboard/courses`, etc.) redirect `307` to `/login?next=<encoded pathname>`. Protected APIs return `401` without stack traces.
+- **Authenticated Routes (Category B — `PASS`):** Mocked SSR tests confirm `/dashboard*` passes through and `/login`, `/register`, `/forgot-password` redirect `307` to `/dashboard` for all 7 app roles without performing role authorization inside Proxy.
+- **Auth Callback Observation (Category D — Informational/Low):** `src/app/(auth)/auth/callback/route.ts` uses a local `getSafeRedirectPath` helper rather than reusing `src/modules/auth/lib/safe-redirect.ts` (`resolveSafeRedirectPath`). Logged in `12-DEFECT-REGISTER.md`; no source edit performed in Phase 03.

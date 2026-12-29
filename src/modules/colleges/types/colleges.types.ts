@@ -1,15 +1,23 @@
+export type InstitutionCategory = "college" | "university" | "standalone";
+
 export interface CollegeDTO {
   id: string;
   name: string;
   normalizedName: string;
   aisheCode: string | null;
-  universityName: string;
+  universityName: string | null;
   state: string;
   district: string;
   city: string | null;
   isPartner: boolean;
   allowedEmailDomains: string[];
   isActive: boolean;
+  institutionCategory?: InstitutionCategory;
+  institutionType?: string | null;
+  managementType?: string | null;
+  universityAisheCode?: string | null;
+  websiteUrl?: string | null;
+  establishmentYear?: number | null;
 }
 
 export type CollegeRequestStatus = "pending" | "approved" | "rejected" | "merged";

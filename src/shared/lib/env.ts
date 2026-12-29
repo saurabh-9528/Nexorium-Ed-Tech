@@ -24,6 +24,11 @@ const serverEnvSchema = publicEnvSchema.extend({
   CRON_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM_ADDRESS: z.string().email().optional(),
+  // Legacy email sender alias; EMAIL_FROM_ADDRESS is preferred.
+  RESEND_FROM_EMAIL: z.string().optional(),
+  // Development/test only. Ignored in production by the account-lifecycle
+  // email dispatcher even if accidentally configured.
+  LOCAL_MAILPIT_HTTP_URL: z.string().optional(),
   MUX_TOKEN_ID: z.string().optional(),
   MUX_TOKEN_SECRET: z.string().optional(),
   MUX_WEBHOOK_SECRET: z.string().optional(),

@@ -23,7 +23,7 @@ export interface StudentProfileDTO {
   registrationCategory: RegistrationCategory;
   state: string;
   district: string;
-  universityName: string;
+  universityName: string | null;
   collegeNameSnapshot: string;
   degree: string;
   course: string;

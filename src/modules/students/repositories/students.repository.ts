@@ -20,7 +20,7 @@ function mapStudentProfileRow(row: Record<string, unknown>): StudentProfileDTO {
     registrationCategory: row.registration_category as RegistrationCategory,
     state: row.state as string,
     district: row.district as string,
-    universityName: row.university_name as string,
+    universityName: (row.university_name as string | null) ?? null,
     collegeNameSnapshot: row.college_name_snapshot as string,
     degree: row.degree as string,
     course: row.course as string,
@@ -48,7 +48,7 @@ export interface UpsertStudentProfileParams {
   registrationCategory: RegistrationCategory;
   state: string;
   district: string;
-  universityName: string;
+  universityName: string | null;
   collegeNameSnapshot: string;
   degree: string;
   course: string;

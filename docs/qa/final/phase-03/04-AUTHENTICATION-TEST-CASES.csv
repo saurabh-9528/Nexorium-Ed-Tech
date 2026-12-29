@@ -1,0 +1,19 @@
+id,flow,scenario,category,status,evidence
+AUTH-001,Registration,registerSchema validation (fullName/email/Indian mobile/strong password),B,PASS,src/modules/auth/__tests__/auth.schema.test.ts
+AUTH-002,Registration,Invalid POST /api/v1/auth/register returns 400 Zod error,C,PASS,tests/e2e/public-and-auth-flows.spec.ts
+AUTH-003,Registration,Live Supabase signup + DB profile trigger,A/E,BLOCKED,No Docker/Supabase CLI locally
+AUTH-004,Email Confirmation,Confirmation email receipt & callback link click,A/E,BLOCKED,No local Mailpit/Supabase Auth
+AUTH-005,Login,loginSchema validation + suspended-account check,B,PASS,src/modules/auth/__tests__/auth.service.test.ts
+AUTH-006,Login,Password visibility toggle on /login and /register,C,PASS,tests/e2e/batch04-c1-auth-and-public.spec.ts
+AUTH-007,Login,Live Supabase signInWithPassword + reload persistence,A/E,BLOCKED,No Docker/Supabase CLI locally
+AUTH-008,Session Refresh,Proxy getUser() refreshes cookies onto pass-through & redirect,B,PASS,src/__tests__/proxy-cookie-propagation.test.ts (14/14)
+AUTH-009,Session Refresh,Live Supabase rotated JWT in browser,A/E,BLOCKED,No Docker/Supabase CLI locally
+AUTH-010,Logout,logoutUser service & audit contract (mocked),B,PASS,src/modules/auth/__tests__/auth.service.test.ts
+AUTH-011,Logout,Live browser logout + multi-tab sync + back button,A/E,BLOCKED,No Docker/Supabase CLI locally
+AUTH-012,Password Recovery,recoverPasswordSchema + anti-enumeration service behavior,B,PASS,src/modules/auth/__tests__/auth.service.test.ts
+AUTH-013,Password Recovery,Live recovery email + reset + old password rejection,A/E,BLOCKED,No local Mailpit/Supabase Auth
+AUTH-014,Redirects,Anonymous /dashboard* redirects 307 to /login?next=<encoded>,C,PASS,tests/e2e/public-and-auth-flows.spec.ts + Phase 01 smoke
+AUTH-015,Redirects,Authenticated /login /register /forgot-password redirect 307 to /dashboard,B,PASS,src/__tests__/proxy.test.ts (34/34)
+AUTH-016,Redirects,resolveSafeRedirectPath blocks open redirects & auth loops,B,PASS,src/modules/auth/__tests__/safe-redirect.test.ts
+AUTH-017,Auth API Security,Unauthenticated protected API routes return 401 without stack trace,C,PASS,tests/e2e/public-and-auth-flows.spec.ts
+AUTH-018,Responsive UI,5 auth routes x 10 viewports (320-1920px) zero overflow/errors,C,PASS,phase03-auth-responsive.mjs (50/50)

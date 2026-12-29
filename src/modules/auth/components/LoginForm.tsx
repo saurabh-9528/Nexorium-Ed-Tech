@@ -134,6 +134,12 @@ export function LoginForm() {
               Create an account
             </Link>
           </p>
+          <p className="text-center text-xs text-[#78716C]">
+            Deactivated your account?{" "}
+            <Link href="/recover-account" className="underline hover:text-[#047857]">
+              Recover it within 30 days
+            </Link>
+          </p>
         </CardFooter>
       </form>
     </Card>

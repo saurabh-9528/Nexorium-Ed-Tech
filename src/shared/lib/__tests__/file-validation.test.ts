@@ -52,4 +52,29 @@ describe("file-validation: magic-byte verification", () => {
       validateVerificationDocumentBuffer(oversized, "application/pdf")
     ).toThrowError(/exceeds the maximum allowed limit/);
   });
+
+  it.each([
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+  ])("rejects zero-byte %s files (DEFECT-P05C-02)", (mimeType) => {
+    expect(() =>
+      validateVerificationDocumentBuffer(Buffer.alloc(0), mimeType)
+    ).toThrowError("Empty files are not allowed. Please upload a valid document.");
+  });
+
+  it("rejects unsupported plain text files (DEFECT-P05C-02)", () => {
+    expect(() =>
+      validateVerificationDocumentBuffer(Buffer.from("plain text doc", "utf8"), "text/plain")
+    ).toThrowError(/Unsupported file type/);
+  });
+
+  it("accepts a valid PDF exactly 5 MiB in size (DEFECT-P05C-02)", () => {
+    const exactLimit = Buffer.alloc(MAX_VERIFICATION_DOC_BYTES, 0x20);
+    Buffer.from("%PDF-1.4\n", "ascii").copy(exactLimit, 0);
+    const result = validateVerificationDocumentBuffer(exactLimit, "application/pdf");
+    expect(result.sizeBytes).toBe(MAX_VERIFICATION_DOC_BYTES);
+    expect(result.extension).toBe("pdf");
+  });
 });

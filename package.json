@@ -15,7 +15,13 @@
     "test:e2e:hls": "playwright test tests/e2e/adaptive-hls-player.spec.ts tests/e2e/adaptive-hls-lifecycle.spec.ts tests/e2e/adaptive-hls-renewal.spec.ts tests/e2e/adaptive-hls-resume.spec.ts",
     "fixtures:hls:generate": "node scripts/generate-hls-fixture.mjs",
     "fixtures:hls:verify": "node scripts/verify-hls-fixture.mjs",
-    "fixtures:hls:prepare": "node scripts/prepare-hls-fixture.mjs"
+    "fixtures:hls:prepare": "node scripts/prepare-hls-fixture.mjs",
+    "aishe:validate": "vite-node --config vitest.config.mts scripts/aishe/cli.ts validate",
+    "aishe:dry-run": "vite-node --config vitest.config.mts scripts/aishe/cli.ts dry-run",
+    "aishe:import": "vite-node --config vitest.config.mts scripts/aishe/cli.ts import",
+    "aishe:verify": "vite-node --config vitest.config.mts scripts/aishe/cli.ts verify",
+    "aishe:history": "vite-node --config vitest.config.mts scripts/aishe/cli.ts history",
+    "aishe:rollback": "vite-node --config vitest.config.mts scripts/aishe/cli.ts rollback"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

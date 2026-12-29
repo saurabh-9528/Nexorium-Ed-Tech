@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, CheckCircle2, FileUp, Search, ShieldAlert } from "lucide-react";
+import { AlertCircle, CheckCircle2, FileUp, Loader2, Search, ShieldAlert, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -20,6 +20,31 @@ import type {
   StudentProfileDTO,
 } from "@/modules/students/types/students.types";
 
+const MAX_VERIFICATION_DOC_BYTES = 5 * 1024 * 1024; // 5 MiB
+const ALLOWED_VERIFICATION_MIME_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
+function validateClientVerificationFile(file: File): string | null {
+  if (!file.name || file.name.trim().length === 0) {
+    return "Verification document must include a valid filename.";
+  }
+  if (file.size === 0) {
+    return "Empty files are not allowed. Please upload a valid document.";
+  }
+  if (file.size > MAX_VERIFICATION_DOC_BYTES) {
+    return "File size exceeds the maximum allowed limit of 5 MB.";
+  }
+  const mime = file.type.toLowerCase().trim();
+  if (!ALLOWED_VERIFICATION_MIME_TYPES.has(mime)) {
+    return "Unsupported file type. Allowed formats: PDF, JPEG, PNG, WebP.";
+  }
+  return null;
+}
+
 export function StudentOnboardingWizard({
   initialProfile,
 }: {
@@ -32,6 +57,10 @@ export function StudentOnboardingWizard({
   const [searchQuery, setSearchQuery] = React.useState("");
   const [colleges, setColleges] = React.useState<CollegeDTO[]>([]);
   const [selectedCollege, setSelectedCollege] = React.useState<CollegeDTO | null>(null);
+  const [searching, setSearching] = React.useState(false);
+  const [hasSearched, setHasSearched] = React.useState(false);
+  const [activeIndex, setActiveIndex] = React.useState(-1);
+  const searchAbortRef = React.useRef<AbortController | null>(null);
 
   // Unlisted college request fields (Path C)
   const [unlistedName, setUnlistedName] = React.useState(
@@ -58,17 +87,21 @@ export function StudentOnboardingWizard({
   const [rollNumber, setRollNumber] = React.useState(initialProfile?.rollNumber ?? "");
 
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
 
   function handleSwitchCategory(nextCategory: RegistrationCategory) {
     if (nextCategory === category) return;
+    searchAbortRef.current?.abort();
     setCategory(nextCategory);
     // Clear incompatible college selection and search results when changing path.
     setSelectedCollege(null);
     setColleges([]);
     setSearchQuery("");
+    setHasSearched(false);
+    setActiveIndex(-1);
     setError(null);
     setSuccess(null);
     if (nextCategory !== "unlisted_college") {
@@ -76,29 +109,67 @@ export function StudentOnboardingWizard({
     }
   }
 
-  async function handleSearchColleges() {
-    setError(null);
-    try {
-      const params = new URLSearchParams();
-      if (searchQuery.trim()) params.set("q", searchQuery.trim());
-      if (category === "partner_college") params.set("isPartner", "true");
-      if (category === "non_partner_college") params.set("isPartner", "false");
-
-      const res = await fetch(`/api/v1/colleges?${params.toString()}`);
-      const payload = (await res.json().catch(() => null)) as {
-        success?: boolean;
-        data?: CollegeDTO[];
-        error?: { message?: string };
-      } | null;
-      if (res.ok && payload?.success && payload.data) {
-        setColleges(payload.data);
-      } else {
-        setError(payload?.error?.message ?? "Failed to search colleges.");
-      }
-    } catch {
-      setError("Unable to search colleges right now. Please try again.");
-    }
+  function handleSelectInstitution(c: CollegeDTO) {
+    setSelectedCollege(c);
+    setState(c.state);
+    setDistrict(c.district);
+    setUniversityName(
+      c.institutionCategory === "standalone" ? "" : (c.universityName ?? "")
+    );
+    setActiveIndex(-1);
   }
+
+  const handleSearchColleges = React.useCallback(
+    async (queryText = searchQuery) => {
+      searchAbortRef.current?.abort();
+      const controller = new AbortController();
+      searchAbortRef.current = controller;
+      setSearching(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        if (queryText.trim()) params.set("q", queryText.trim());
+        if (category === "partner_college") params.set("isPartner", "true");
+        if (category === "non_partner_college") params.set("isPartner", "false");
+
+        const res = await fetch(`/api/v1/colleges?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        const payload = (await res.json().catch(() => null)) as {
+          success?: boolean;
+          data?: CollegeDTO[];
+          error?: { message?: string };
+        } | null;
+        if (res.ok && payload?.success && payload.data) {
+          setColleges(payload.data);
+          setHasSearched(true);
+          setActiveIndex(-1);
+        } else {
+          setError(payload?.error?.message ?? "Failed to search colleges.");
+        }
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
+        setError("Unable to search colleges right now. Please try again.");
+      } finally {
+        if (searchAbortRef.current === controller) {
+          setSearching(false);
+        }
+      }
+    },
+    [category, searchQuery]
+  );
+
+  // 300ms debounced search-as-you-type for Path A & Path B
+  React.useEffect(() => {
+    if (category === "unlisted_college") return;
+    if (searchQuery.trim().length < 2) return;
+    const timer = setTimeout(() => {
+      void handleSearchColleges(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [category, searchQuery, handleSearchColleges]);
+
+  React.useEffect(() => () => searchAbortRef.current?.abort(), []);
 
   const trimmedUnlistedName = unlistedName.trim();
   const trimmedUniversity = universityName.trim();
@@ -194,7 +265,11 @@ export function StudentOnboardingWizard({
           registrationCategory: category,
           state,
           district,
-          universityName,
+          universityName:
+            category !== "unlisted_college" &&
+            selectedCollege?.institutionCategory === "standalone"
+              ? null
+              : (universityName.trim() || null),
           collegeId:
             category === "unlisted_college"
               ? null
@@ -240,9 +315,44 @@ export function StudentOnboardingWizard({
     }
   }
 
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null;
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+
+    const validationError = validateClientVerificationFile(file);
+    if (validationError) {
+      setSelectedFile(null);
+      setSuccess(null);
+      setError(validationError);
+      e.target.value = "";
+      return;
+    }
+
+    setError(null);
+    setSelectedFile(file);
+  }
+
   async function handleUploadDoc(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!selectedFile) return;
+    if (!selectedFile) {
+      setError("Please select a valid verification document to upload.");
+      return;
+    }
+
+    const validationError = validateClientVerificationFile(selectedFile);
+    if (validationError) {
+      setSelectedFile(null);
+      setSuccess(null);
+      setError(validationError);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
+
     setError(null);
     setSuccess(null);
     setLoading(true);
@@ -268,6 +378,10 @@ export function StudentOnboardingWizard({
       }
 
       setProfile(payload.data);
+      setSelectedFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
       setSuccess("Verification document uploaded securely and queued for review.");
     } catch {
       setError("Unable to upload document right now. Please try again.");
@@ -382,41 +496,131 @@ export function StudentOnboardingWizard({
 
             {category !== "unlisted_college" ? (
               <div className="space-y-3">
+                {selectedCollege && (
+                  <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-sm">
+                    <div>
+                      <p className="font-semibold text-[#065F46]">{selectedCollege.name}</p>
+                      <p className="text-xs text-[#047857]">
+                        {selectedCollege.aisheCode ? `${selectedCollege.aisheCode} · ` : ""}
+                        {selectedCollege.universityName
+                          ? `${selectedCollege.universityName} · ${selectedCollege.district}, ${selectedCollege.state}`
+                          : `${selectedCollege.district}, ${selectedCollege.state}`}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setSelectedCollege(null)}
+                    >
+                      Change
+                    </Button>
+                  </div>
+                )}
                 <div className="flex gap-2">
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search college name across India..."
-                  />
-                  <Button type="button" variant="outline" onClick={handleSearchColleges}>
-                    <Search className="h-4 w-4" />
+                  <div className="relative flex-1">
+                    <Input
+                      value={searchQuery}
+                      aria-label="Search institution"
+                      aria-autocomplete="list"
+                      aria-expanded={colleges.length > 0}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (colleges.length === 0) return;
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          setActiveIndex((i) => (i + 1) % colleges.length);
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          setActiveIndex((i) => (i <= 0 ? colleges.length - 1 : i - 1));
+                        } else if (e.key === "Enter" && activeIndex >= 0) {
+                          e.preventDefault();
+                          const picked = colleges[activeIndex];
+                          if (picked) handleSelectInstitution(picked);
+                        } else if (e.key === "Escape") {
+                          setColleges([]);
+                          setActiveIndex(-1);
+                        }
+                      }}
+                      placeholder="Search by name, AISHE code, acronym, city, or university..."
+                      className="pr-9"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setColleges([]);
+                          setHasSearched(false);
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={searching}
+                    onClick={() => void handleSearchColleges(searchQuery)}
+                  >
+                    {searching ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Search className="h-4 w-4" aria-hidden="true" />
+                    )}
                     Search
                   </Button>
                 </div>
                 {colleges.length > 0 && (
-                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border p-2">
-                    {colleges.map((c) => (
+                  <div
+                    role="listbox"
+                    aria-label="Matching institutions"
+                    className="max-h-60 space-y-1.5 overflow-y-auto rounded-md border p-2"
+                  >
+                    {colleges.map((c, idx) => (
                       <button
                         key={c.id}
                         type="button"
-                        onClick={() => {
-                          setSelectedCollege(c);
-                          setState(c.state);
-                          setDistrict(c.district);
-                          setUniversityName(c.universityName);
-                        }}
+                        role="option"
+                        aria-selected={selectedCollege?.id === c.id || activeIndex === idx}
+                        onClick={() => handleSelectInstitution(c)}
                         className={`w-full rounded px-3 py-2 text-left text-sm transition-colors ${
                           selectedCollege?.id === c.id
-                            ? "bg-slate-900 text-white"
-                            : "hover:bg-slate-100"
+                            ? "bg-[#047857] text-white"
+                            : activeIndex === idx
+                              ? "bg-[#ECFDF5] text-[#1C1917]"
+                              : "hover:bg-slate-100"
                         }`}
                       >
-                        <div className="font-medium">{c.name}</div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-medium">{c.name}</span>
+                          <span className="text-[11px] opacity-80">
+                            {c.aisheCode ?? c.institutionCategory ?? ""}
+                          </span>
+                        </div>
                         <div className="text-xs opacity-80">
-                          {c.universityName} — {c.district}, {c.state}
+                          {c.universityName
+                            ? `${c.universityName} — ${c.district}, ${c.state}`
+                            : `${c.district}, ${c.state}`}
                         </div>
                       </button>
                     ))}
+                  </div>
+                )}
+                {hasSearched && !searching && colleges.length === 0 && (
+                  <div className="rounded-md border border-dashed border-[#D6D3D1] bg-[#FAFAF9] p-3 text-xs text-[#57534E]">
+                    No matching institutions found. If your campus is not listed yet, switch to{" "}
+                    <button
+                      type="button"
+                      className="font-semibold text-[#047857] underline"
+                      onClick={() => handleSwitchCategory("unlisted_college")}
+                    >
+                      Path C: College Not Listed
+                    </button>{" "}
+                    to request adding it.
                   </div>
                 )}
               </div>
@@ -604,9 +808,10 @@ export function StudentOnboardingWizard({
           <form onSubmit={handleUploadDoc}>
             <CardContent className="flex flex-wrap items-center gap-4">
               <Input
+                ref={fileInputRef}
                 type="file"
                 accept="application/pdf,image/jpeg,image/png,image/webp"
-                onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                onChange={handleFileChange}
               />
               <Button type="submit" disabled={loading || !selectedFile}>
                 <FileUp className="h-4 w-4" />

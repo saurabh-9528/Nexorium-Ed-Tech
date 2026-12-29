@@ -97,11 +97,108 @@ export async function adminUpdateUserStatus(
   }
 
   const previousStatus = target.accountStatus;
+  const actorRole = actorIsSuper ? "super_admin" : "platform_admin";
+
+  // Safe idempotent handling for duplicate suspension requests.
+  if (previousStatus === "suspended" && status === "suspended") {
+    try {
+      await deps.repo.setAuthBan(targetUserId, true);
+    } catch {
+      throw new ApiError(
+        502,
+        "INTERNAL_ERROR",
+        "Account is already suspended, but Auth session revocation failed. Please retry."
+      );
+    }
+    return target;
+  }
+
+  // Protect the last active super_admin from suspension.
+  if (targetIsSuper && status === "suspended" && target.isActive) {
+    const activeSuperCount = await deps.repo.countActiveSuperAdmins();
+    if (activeSuperCount <= 1) {
+      throw new ApiError(
+        422,
+        "UNPROCESSABLE_ENTITY",
+        "Cannot suspend the last active super_admin account."
+      );
+    }
+  }
+
+  if (status === "suspended") {
+    const revokedAt = new Date().toISOString();
+    // Fail-closed: persist suspended status + session_revoked_at BEFORE calling Auth Admin API.
+    const updated = await deps.repo.updateUserAccountStatus(targetUserId, "suspended", {
+      sessionRevokedAt: revokedAt,
+    });
+
+    try {
+      await deps.repo.setAuthBan(targetUserId, true);
+    } catch {
+      await deps.audit({
+        actorId: actor.userId,
+        actorRole,
+        action: "admin.user.status_updated",
+        targetType: "profile",
+        targetId: targetUserId,
+        metadata: {
+          fromStatus: previousStatus,
+          toStatus: status,
+          reason,
+          sessionRevokedAt: revokedAt,
+          authBanApplied: false,
+          revocationStatus: "failed",
+        },
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+      });
+      throw new ApiError(
+        502,
+        "INTERNAL_ERROR",
+        "Account suspended, but Auth session revocation failed. Please retry suspension."
+      );
+    }
+
+    await deps.audit({
+      actorId: actor.userId,
+      actorRole,
+      action: "admin.user.status_updated",
+      targetType: "profile",
+      targetId: targetUserId,
+      metadata: {
+        fromStatus: previousStatus,
+        toStatus: status,
+        reason,
+        sessionRevokedAt: revokedAt,
+        authBanApplied: true,
+        revocationStatus: "succeeded",
+      },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    return updated;
+  }
+
+  // Reactivation: clear Auth ban FIRST so failures keep account safely suspended.
+  if (previousStatus === "suspended" && status === "active") {
+    try {
+      await deps.repo.setAuthBan(targetUserId, false);
+    } catch {
+      throw new ApiError(
+        502,
+        "INTERNAL_ERROR",
+        "Unable to clear Auth suspension ban. Account remains suspended."
+      );
+    }
+  }
+
+  // Preserve session_revoked_at on reactivation so old sessions stay permanently invalid.
   const updated = await deps.repo.updateUserAccountStatus(targetUserId, status);
 
   await deps.audit({
     actorId: actor.userId,
-    actorRole: actorIsSuper ? "super_admin" : "platform_admin",
+    actorRole,
     action: "admin.user.status_updated",
     targetType: "profile",
     targetId: targetUserId,
@@ -109,6 +206,7 @@ export async function adminUpdateUserStatus(
       fromStatus: previousStatus,
       toStatus: status,
       reason,
+      authBanCleared: previousStatus === "suspended" && status === "active",
     },
     ipAddress: meta.ipAddress,
     userAgent: meta.userAgent,

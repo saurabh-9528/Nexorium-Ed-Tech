@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { ApiError, apiSuccess, handleApiError } from "@/shared/lib/api-response";
+import { MAX_VERIFICATION_DOC_BYTES } from "@/shared/lib/file-validation";
 import {
   extractRequestMeta,
   requireRole,
@@ -14,6 +15,30 @@ export async function POST(request: NextRequest) {
 
     if (!(file instanceof File)) {
       throw new ApiError(400, "VALIDATION_ERROR", "Missing verification document file.");
+    }
+
+    if (!file.name || file.name.trim().length === 0) {
+      throw new ApiError(
+        400,
+        "VALIDATION_ERROR",
+        "Verification document must include a valid filename."
+      );
+    }
+
+    if (file.size === 0) {
+      throw new ApiError(
+        400,
+        "VALIDATION_ERROR",
+        "Empty files are not allowed. Please upload a valid document."
+      );
+    }
+
+    if (file.size > MAX_VERIFICATION_DOC_BYTES) {
+      throw new ApiError(
+        400,
+        "VALIDATION_ERROR",
+        "File size exceeds the maximum allowed limit of 5 MB."
+      );
     }
 
     const arrayBuffer = await file.arrayBuffer();

@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, feat/nexorium-platform-v1]
+    branches: [main, feat/nexorium-platform-v1, staging/nexorium-v1]
 
 permissions:
   contents: read
@@ -35,11 +35,11 @@ jobs:
       - run: npm run typecheck
 
   postgres-integration:
-    name: PostgreSQL 16 Migration & DB Suites
+    name: PostgreSQL 17 Migration & DB Suites
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -63,12 +63,15 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
-      - name: Bootstrap and apply all 16 migrations (main test DB)
+      - name: Bootstrap and apply all 29 migrations (main test DB)
         run: |
           psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_ci_test" -f tests/db/bug017-bootstrap.sql
+          count=0
           for f in $(ls supabase/migrations/*.sql | sort); do
             psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_ci_test" -f "$f"
+            count=$((count+1))
           done
+          test "$count" -eq 29
       - name: Run regular DB-backed Vitest suites
         env:
           NEXORIUM_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/nexorium_ci_test
@@ -81,14 +84,20 @@ jobs:
             src/modules/courses/__tests__/courses.db.test.ts \
             src/modules/enrollments/__tests__/lesson-progress.db.test.ts \
             src/modules/notifications/__tests__/notification-outbox.db.test.ts \
-            src/modules/colleges/__tests__/college-approval.db.test.ts
+            src/modules/colleges/__tests__/college-approval.db.test.ts \
+            src/modules/account-lifecycle/__tests__/account-lifecycle.db.test.ts \
+            src/modules/account-lifecycle/__tests__/account-anonymization.db.test.ts \
+            src/tests/regression/p05c04b-account-integrity.db.test.ts
       - name: Run isolated notification worker DB suite
         run: |
           createdb -h 127.0.0.1 -U postgres nexorium_worker_test
           psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_worker_test" -f tests/db/bug017-bootstrap.sql
+          count=0
           for f in $(ls supabase/migrations/*.sql | sort); do
             psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_worker_test" -f "$f"
+            count=$((count+1))
           done
+          test "$count" -eq 29
           NEXORIUM_TEST_DATABASE_URL="postgresql://postgres@127.0.0.1:5432/nexorium_worker_test" \
           NEXORIUM_ISOLATED_OUTBOX=1 \
             npx vitest run src/modules/notifications/__tests__/notification-worker.db.test.ts
@@ -96,9 +105,12 @@ jobs:
         run: |
           createdb -h 127.0.0.1 -U postgres nexorium_events_test
           psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_events_test" -f tests/db/bug017-bootstrap.sql
+          count=0
           for f in $(ls supabase/migrations/*.sql | sort); do
             psql -v ON_ERROR_STOP=1 -d "postgresql://postgres@127.0.0.1:5432/nexorium_events_test" -f "$f"
+            count=$((count+1))
           done
+          test "$count" -eq 29
           NEXORIUM_TEST_DATABASE_URL="postgresql://postgres@127.0.0.1:5432/nexorium_events_test" \
           NEXORIUM_EVENT_INTEGRATION=1 \
             npx vitest run src/modules/notifications/__tests__/business-events.db.test.ts

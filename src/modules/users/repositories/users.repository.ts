@@ -15,8 +15,11 @@ export interface UsersRepository {
   ): Promise<UserProfileDTO | null>;
   updateUserAccountStatus(
     userId: string,
-    status: AccountStatus
+    status: AccountStatus,
+    options?: { sessionRevokedAt?: string | null }
   ): Promise<UserProfileDTO | null>;
+  countActiveSuperAdmins(): Promise<number>;
+  setAuthBan(userId: string, banned: boolean): Promise<void>;
   getCollegeById(collegeId: string): Promise<CollegeSummary | null>;
   assignRole(
     userId: string,
@@ -32,7 +35,7 @@ export class SupabaseUsersRepository implements UsersRepository {
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select(
-        "id, email, full_name, mobile, account_status, is_active, created_at, updated_at"
+        "id, email, full_name, mobile, account_status, is_active, session_revoked_at, created_at, updated_at"
       )
       .eq("id", userId)
       .maybeSingle();
@@ -60,6 +63,7 @@ export class SupabaseUsersRepository implements UsersRepository {
       mobile: (profile.mobile as string | null) ?? null,
       accountStatus: profile.account_status as AccountStatus,
       isActive: Boolean(profile.is_active),
+      sessionRevokedAt: (profile.session_revoked_at as string | null) ?? null,
       roles,
       createdAt: profile.created_at as string,
       updatedAt: profile.updated_at as string,
@@ -94,12 +98,18 @@ export class SupabaseUsersRepository implements UsersRepository {
 
   async updateUserAccountStatus(
     userId: string,
-    status: AccountStatus
+    status: AccountStatus,
+    options?: { sessionRevokedAt?: string | null }
   ): Promise<UserProfileDTO | null> {
     const admin = getSupabaseAdminClient();
+    const payload: Record<string, unknown> = { account_status: status };
+    if (options && options.sessionRevokedAt !== undefined) {
+      payload.session_revoked_at = options.sessionRevokedAt;
+    }
+
     const { error } = await admin
       .from("profiles")
-      .update({ account_status: status })
+      .update(payload)
       .eq("id", userId);
 
     if (error) {
@@ -107,6 +117,45 @@ export class SupabaseUsersRepository implements UsersRepository {
     }
 
     return this.getProfileWithRoles(userId);
+  }
+
+  async countActiveSuperAdmins(): Promise<number> {
+    const admin = getSupabaseAdminClient();
+    const { data: rolesData, error: rolesErr } = await admin
+      .from("user_roles")
+      .select("user_id")
+      .eq("role", "super_admin");
+
+    if (rolesErr || !rolesData || rolesData.length === 0) {
+      return 0;
+    }
+
+    const ids = Array.from(new Set(rolesData.map((r) => r.user_id as string)));
+    const { count, error: countErr } = await admin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .in("id", ids)
+      .eq("account_status", "active")
+      .eq("is_active", true)
+      .is("deactivated_at", null)
+      .is("anonymized_at", null);
+
+    if (countErr) {
+      throw new Error(`Failed to count active super admins: ${countErr.message}`);
+    }
+
+    return count ?? 0;
+  }
+
+  async setAuthBan(userId: string, banned: boolean): Promise<void> {
+    const admin = getSupabaseAdminClient();
+    const { error } = await admin.auth.admin.updateUserById(userId, {
+      ban_duration: banned ? "876000h" : "none",
+    });
+
+    if (error) {
+      throw new Error(`Failed to update Auth ban state: ${error.message}`);
+    }
   }
 
   async getCollegeById(collegeId: string): Promise<CollegeSummary | null> {

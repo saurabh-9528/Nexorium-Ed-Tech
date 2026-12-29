@@ -1,0 +1,5 @@
+File,Defect,Tests,Result,Evidence
+src/modules/auth/__tests__/safe-redirect.test.ts,QA-BUG-002,5,PASS,evidence/vitest_unit.log
+src/shared/lib/__tests__/rate-limit.test.ts,QA-BUG-013,4,PASS,evidence/vitest_unit.log
+src/shared/lib/__tests__/qa-fix-01-config.test.ts,"QA-BUG-001, QA-BUG-007",2,PASS,evidence/vitest_unit.log
+src/modules/courses/__tests__/courses.db.test.ts (timeout hardening),QA-BUG-005,1,PASS (5/5 standalone + suite),evidence/pg16_courses_5runs.log

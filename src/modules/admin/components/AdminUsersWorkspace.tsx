@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { ShieldCheck, Users } from "lucide-react";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import {
   Card,
   CardContent,
@@ -159,14 +160,22 @@ export function AdminUsersWorkspace({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-          <Users className="h-6 w-6" />
-          User &amp; Role Administration
-        </h1>
-        <p className="text-sm text-slate-600">
-          Manage user roles and account status. All sensitive changes are confirmed and recorded in audit logs.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
+            <Users className="h-6 w-6" />
+            User &amp; Role Administration
+          </h1>
+          <p className="text-sm text-slate-600">
+            Manage user roles and account status. All sensitive changes are confirmed and recorded in audit logs.
+          </p>
+        </div>
+        <Link
+          href="/dashboard/admin/account-deletions"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          Deletion requests
+        </Link>
       </div>
 
       {error && (

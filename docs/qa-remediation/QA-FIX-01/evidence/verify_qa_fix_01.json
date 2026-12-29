@@ -1,0 +1,396 @@
+{
+  "headers": {
+    "/": {
+      "status": 200,
+      "xContentTypeOptions": "nosniff",
+      "xFrameOptions": "DENY",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "permissionsPolicy": "camera=(), microphone=(), geolocation=(), payment=(self \"https://checkout.razorpay.com\")",
+      "cspReportOnly": "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://image.mux.com https://checkout.razorpay.com; font-src 'self' data:; media-src 'self' blob: https://stream.mux.com https://*.mux.com; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://stream.mux.com https://*.mux.com https://app.posthog.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "hsts": null,
+      "xPoweredBy": null
+    },
+    "/courses": {
+      "status": 200,
+      "xContentTypeOptions": "nosniff",
+      "xFrameOptions": "DENY",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "permissionsPolicy": "camera=(), microphone=(), geolocation=(), payment=(self \"https://checkout.razorpay.com\")",
+      "cspReportOnly": "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://image.mux.com https://checkout.razorpay.com; font-src 'self' data:; media-src 'self' blob: https://stream.mux.com https://*.mux.com; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://stream.mux.com https://*.mux.com https://app.posthog.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "hsts": null,
+      "xPoweredBy": null
+    },
+    "/login": {
+      "status": 200,
+      "xContentTypeOptions": "nosniff",
+      "xFrameOptions": "DENY",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "permissionsPolicy": "camera=(), microphone=(), geolocation=(), payment=(self \"https://checkout.razorpay.com\")",
+      "cspReportOnly": "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://image.mux.com https://checkout.razorpay.com; font-src 'self' data:; media-src 'self' blob: https://stream.mux.com https://*.mux.com; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://stream.mux.com https://*.mux.com https://app.posthog.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "hsts": null,
+      "xPoweredBy": null
+    },
+    "/api/v1/health": {
+      "status": 200,
+      "xContentTypeOptions": "nosniff",
+      "xFrameOptions": "DENY",
+      "referrerPolicy": "strict-origin-when-cross-origin",
+      "permissionsPolicy": "camera=(), microphone=(), geolocation=(), payment=(self \"https://checkout.razorpay.com\")",
+      "cspReportOnly": "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://image.mux.com https://checkout.razorpay.com; font-src 'self' data:; media-src 'self' blob: https://stream.mux.com https://*.mux.com; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://stream.mux.com https://*.mux.com https://app.posthog.com; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "hsts": null,
+      "xPoweredBy": null
+    }
+  },
+  "robotsTxt": "User-Agent: *\nAllow: /\nAllow: /courses\nAllow: /colleges\nAllow: /careers\nAllow: /verify\nDisallow: /dashboard/\nDisallow: /api/\nDisallow: /auth/\nDisallow: /login\nDisallow: /register\nDisallow: /forgot-password\nDisallow: /reset-password\nDisallow: /verify-email\n\nSitemap: http://localhost:3000/sitemap.xml\n",
+  "a11y": [
+    {
+      "route": "/courses",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Nexorium Course Catalog",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Courses Catalog — Industry Skills & Verified Certificates | Nexorium Ed Tech",
+      "desc": "Browse free and paid industry-aligned technology courses on Nexorium Ed Tech with mentored projects and verifiable certificates.",
+      "canonical": "http://localhost:3000/courses",
+      "robots": "index, follow"
+    },
+    {
+      "route": "/colleges",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Indian Colleges & Universities Directory",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Indian Colleges & Universities Directory | Nexorium Ed Tech",
+      "desc": "Explore partner and non-partner Indian colleges connected to Nexorium Ed Tech for verified student onboarding, internships, and placements.",
+      "canonical": "http://localhost:3000/colleges",
+      "robots": "index, follow"
+    },
+    {
+      "route": "/careers",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Internships & Placement Drives Across India",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Internships & Campus Placements Across India | Nexorium Ed Tech",
+      "desc": "Discover verified internships and placement drives for college students across India on Nexorium Ed Tech.",
+      "canonical": "http://localhost:3000/careers",
+      "robots": "index, follow"
+    },
+    {
+      "route": "/login",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Sign in to Nexorium",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Sign In | Nexorium Ed Tech",
+      "desc": "Sign in to your Nexorium Ed Tech account.",
+      "canonical": "http://localhost:3000/login",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/register",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Create your Nexorium account",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Create Account | Nexorium Ed Tech",
+      "desc": "Register for a Nexorium Ed Tech student or learner account.",
+      "canonical": "http://localhost:3000/register",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/forgot-password",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Recover your password",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Forgot Password | Nexorium Ed Tech",
+      "desc": "Request a password reset link for your Nexorium Ed Tech account.",
+      "canonical": "http://localhost:3000/forgot-password",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/reset-password",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Set a new password",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Reset Password | Nexorium Ed Tech",
+      "desc": "Choose a new password for your Nexorium Ed Tech account.",
+      "canonical": "http://localhost:3000/reset-password",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/verify-email",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Verify your email",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Verify Email | Nexorium Ed Tech",
+      "desc": "Confirm your email address to activate your Nexorium Ed Tech account.",
+      "canonical": "http://localhost:3000/verify-email",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/verify/NEX-NONEXISTENT-QA-CHECK",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Verification Temporarily Unavailable",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Certificate Verification | Nexorium Ed Tech",
+      "desc": "Verify Nexorium Ed Tech credentials.",
+      "canonical": "http://localhost:3000/verify/NEX-NONEXISTENT-QA-CHECK",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/certificates/verify/NEX-NONEXISTENT-QA-CHECK",
+      "vp": "desktop-1440",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Verification Temporarily Unavailable",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Certificate Verification | Nexorium Ed Tech",
+      "desc": "Verify Nexorium Ed Tech credentials.",
+      "canonical": "http://localhost:3000/verify/NEX-NONEXISTENT-QA-CHECK",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/courses",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Nexorium Course Catalog",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Courses Catalog — Industry Skills & Verified Certificates | Nexorium Ed Tech",
+      "desc": "Browse free and paid industry-aligned technology courses on Nexorium Ed Tech with mentored projects and verifiable certificates.",
+      "canonical": "http://localhost:3000/courses",
+      "robots": "index, follow"
+    },
+    {
+      "route": "/colleges",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Indian Colleges & Universities Directory",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Indian Colleges & Universities Directory | Nexorium Ed Tech",
+      "desc": "Explore partner and non-partner Indian colleges connected to Nexorium Ed Tech for verified student onboarding, internships, and placements.",
+      "canonical": "http://localhost:3000/colleges",
+      "robots": "index, follow"
+    },
+    {
+      "route": "/careers",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Internships & Placement Drives Across India",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Internships & Campus Placements Across India | Nexorium Ed Tech",
+      "desc": "Discover verified internships and placement drives for college students across India on Nexorium Ed Tech.",
+      "canonical": "http://localhost:3000/careers",
+      "robots": "index, follow"
+    },
+    {
+      "route": "/login",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Sign in to Nexorium",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Sign In | Nexorium Ed Tech",
+      "desc": "Sign in to your Nexorium Ed Tech account.",
+      "canonical": "http://localhost:3000/login",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/register",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Create your Nexorium account",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Create Account | Nexorium Ed Tech",
+      "desc": "Register for a Nexorium Ed Tech student or learner account.",
+      "canonical": "http://localhost:3000/register",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/forgot-password",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Recover your password",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Forgot Password | Nexorium Ed Tech",
+      "desc": "Request a password reset link for your Nexorium Ed Tech account.",
+      "canonical": "http://localhost:3000/forgot-password",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/reset-password",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Set a new password",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Reset Password | Nexorium Ed Tech",
+      "desc": "Choose a new password for your Nexorium Ed Tech account.",
+      "canonical": "http://localhost:3000/reset-password",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/verify-email",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Verify your email",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Verify Email | Nexorium Ed Tech",
+      "desc": "Confirm your email address to activate your Nexorium Ed Tech account.",
+      "canonical": "http://localhost:3000/verify-email",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/verify/NEX-NONEXISTENT-QA-CHECK",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Verification Temporarily Unavailable",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Certificate Verification | Nexorium Ed Tech",
+      "desc": "Verify Nexorium Ed Tech credentials.",
+      "canonical": "http://localhost:3000/verify/NEX-NONEXISTENT-QA-CHECK",
+      "robots": "noindex, nofollow"
+    },
+    {
+      "route": "/certificates/verify/NEX-NONEXISTENT-QA-CHECK",
+      "vp": "mobile-360",
+      "mainCount": 1,
+      "mainIdCount": 1,
+      "h1Count": 1,
+      "h1Text": "Verification Temporarily Unavailable",
+      "headingSkips": 0,
+      "overflow": false,
+      "title": "Certificate Verification | Nexorium Ed Tech",
+      "desc": "Verify Nexorium Ed Tech credentials.",
+      "canonical": "http://localhost:3000/verify/NEX-NONEXISTENT-QA-CHECK",
+      "robots": "noindex, nofollow"
+    }
+  ],
+  "seo": {
+    "/login": {
+      "title": "Sign In | Nexorium Ed Tech",
+      "descLen": 41,
+      "canonical": "http://localhost:3000/login",
+      "robots": "noindex, nofollow"
+    },
+    "/register": {
+      "title": "Create Account | Nexorium Ed Tech",
+      "descLen": 59,
+      "canonical": "http://localhost:3000/register",
+      "robots": "noindex, nofollow"
+    },
+    "/forgot-password": {
+      "title": "Forgot Password | Nexorium Ed Tech",
+      "descLen": 64,
+      "canonical": "http://localhost:3000/forgot-password",
+      "robots": "noindex, nofollow"
+    },
+    "/reset-password": {
+      "title": "Reset Password | Nexorium Ed Tech",
+      "descLen": 56,
+      "canonical": "http://localhost:3000/reset-password",
+      "robots": "noindex, nofollow"
+    },
+    "/verify-email": {
+      "title": "Verify Email | Nexorium Ed Tech",
+      "descLen": 69,
+      "canonical": "http://localhost:3000/verify-email",
+      "robots": "noindex, nofollow"
+    },
+    "/certificates/verify/NEX-NONEXISTENT-QA-CHECK": {
+      "title": "Certificate Verification | Nexorium Ed Tech",
+      "descLen": 36,
+      "canonical": "http://localhost:3000/verify/NEX-NONEXISTENT-QA-CHECK",
+      "robots": "noindex, nofollow"
+    }
+  },
+  "loginRedirectTests": [
+    {
+      "name": "Valid internal deep link",
+      "startUrl": "/login?next=%2Fdashboard%2Fcourses",
+      "expectedPath": "/dashboard/courses",
+      "observedTarget": "/dashboard/courses",
+      "pass": true
+    },
+    {
+      "name": "External URL rejected",
+      "startUrl": "/login?next=https%3A%2F%2Fevil.example%2Fphish",
+      "expectedPath": "/dashboard",
+      "observedTarget": "/dashboard",
+      "pass": true
+    },
+    {
+      "name": "Auth loop /login rejected",
+      "startUrl": "/login?next=%2Flogin",
+      "expectedPath": "/dashboard",
+      "observedTarget": "/dashboard",
+      "pass": true
+    },
+    {
+      "name": "Missing next fallback",
+      "startUrl": "/login",
+      "expectedPath": "/dashboard",
+      "observedTarget": "/dashboard",
+      "pass": true
+    }
+  ],
+  "consoleErrors": []
+}

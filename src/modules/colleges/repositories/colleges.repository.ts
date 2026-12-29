@@ -1,10 +1,12 @@
 import "server-only";
+import { ApiError } from "@/shared/lib/api-response";
 import { getSupabaseAdminClient } from "@/shared/lib/supabase/admin";
 import type {
   ApprovedStudentRosterEntry,
   CollegeAdditionRequestDTO,
   CollegeDTO,
   CollegeRequestStatus,
+  InstitutionCategory,
 } from "@/modules/colleges/types/colleges.types";
 import type { SearchCollegesQuery } from "@/modules/colleges/schemas/colleges.schema";
 
@@ -12,13 +14,34 @@ export function normalizeCollegeName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+export function normalizeSearchQuery(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Explicit public column projection so internal import/curation metadata and
+// private partner email-domain allowlists are never exposed via public college
+// directory API responses.
+const PUBLIC_COLLEGE_COLUMNS =
+  "id,name,normalized_name,aishe_code,university_name,state,district,city,is_partner,is_active,institution_category,institution_type,management_type,university_aishe_code,website_url,establishment_year" as const;
+
+// Internal server-side projection for callers that need partner domain
+// allowlists (e.g. student onboarding domain verification). Never return this
+// projection directly from a public API response.
+const INTERNAL_COLLEGE_COLUMNS = `${PUBLIC_COLLEGE_COLUMNS},allowed_email_domains` as const;
+
 function mapCollegeRow(row: Record<string, unknown>): CollegeDTO {
-  return {
+  const category = row.institution_category;
+  const dto: CollegeDTO = {
     id: row.id as string,
     name: row.name as string,
     normalizedName: row.normalized_name as string,
     aisheCode: (row.aishe_code as string | null) ?? null,
-    universityName: row.university_name as string,
+    universityName: (row.university_name as string | null) ?? null,
     state: row.state as string,
     district: row.district as string,
     city: (row.city as string | null) ?? null,
@@ -26,6 +49,26 @@ function mapCollegeRow(row: Record<string, unknown>): CollegeDTO {
     allowedEmailDomains: (row.allowed_email_domains as string[]) ?? [],
     isActive: Boolean(row.is_active),
   };
+  if (category === "college" || category === "university" || category === "standalone") {
+    dto.institutionCategory = category as InstitutionCategory;
+  }
+  if ("institution_type" in row) {
+    dto.institutionType = (row.institution_type as string | null) ?? null;
+  }
+  if ("management_type" in row) {
+    dto.managementType = (row.management_type as string | null) ?? null;
+  }
+  if ("university_aishe_code" in row) {
+    dto.universityAisheCode = (row.university_aishe_code as string | null) ?? null;
+  }
+  if ("website_url" in row) {
+    dto.websiteUrl = (row.website_url as string | null) ?? null;
+  }
+  if ("establishment_year" in row) {
+    dto.establishmentYear =
+      typeof row.establishment_year === "number" ? row.establishment_year : null;
+  }
+  return dto;
 }
 
 function mapRequestRow(row: Record<string, unknown>): CollegeAdditionRequestDTO {
@@ -119,19 +162,74 @@ export class SupabaseCollegesRepository implements CollegesRepository {
     filters: SearchCollegesQuery
   ): Promise<{ items: CollegeDTO[]; total: number }> {
     const admin = getSupabaseAdminClient();
-    const from = (filters.page - 1) * filters.limit;
-    const to = from + filters.limit - 1;
+    const offset = (filters.page - 1) * filters.limit;
 
+    const rpcParams = {
+      p_q: filters.q?.trim() || null,
+      p_state: filters.state?.trim() || null,
+      p_district: filters.district?.trim() || null,
+      p_city: filters.city?.trim() || null,
+      p_category: filters.institutionCategory ?? null,
+      p_institution_type: filters.institutionType?.trim() || null,
+      p_management_type: filters.managementType?.trim() || null,
+      p_university_name: filters.universityName?.trim() || null,
+      p_is_partner: filters.isPartner ?? null,
+      p_limit: filters.limit,
+      p_offset: offset,
+    };
+    const { data: rpcData, error: rpcError } = await admin.rpc(
+      "search_colleges_ranked",
+      rpcParams
+    );
+
+    if (!rpcError && Array.isArray(rpcData)) {
+      let total =
+        rpcData.length > 0
+          ? Number((rpcData[0] as Record<string, unknown>).total_count ?? rpcData.length)
+          : 0;
+      // The RPC computes total_count as a window over the paginated result set,
+      // so an offset past the last row returns zero rows and loses the total.
+      // Re-query the first page (limit 1) only in that edge case to preserve
+      // accurate pagination metadata.
+      if (rpcData.length === 0 && offset > 0) {
+        const { data: countData, error: countError } = await admin.rpc(
+          "search_colleges_ranked",
+          { ...rpcParams, p_limit: 1, p_offset: 0 }
+        );
+        if (!countError && Array.isArray(countData) && countData.length > 0) {
+          total = Number(
+            (countData[0] as Record<string, unknown>).total_count ?? 0
+          );
+        }
+      }
+      const items = rpcData.map((r) => {
+        const mapped = mapCollegeRow(r as Record<string, unknown>);
+        // Never expose private email domains via public search responses
+        mapped.allowedEmailDomains = [];
+        return mapped;
+      });
+      return { items, total };
+    }
+
+    // Fallback for environments where migration 27 has not yet been applied
+    const from = offset;
+    const to = from + filters.limit - 1;
     let query = admin
       .from("colleges")
-      .select("*", { count: "exact" })
+      .select(PUBLIC_COLLEGE_COLUMNS, { count: "exact" })
       .eq("is_active", true);
 
-    if (filters.state) {
-      query = query.ilike("state", filters.state);
+    if (filters.state) query = query.ilike("state", filters.state);
+    if (filters.district) query = query.ilike("district", filters.district);
+    if (filters.city) query = query.ilike("city", filters.city);
+    if (filters.institutionCategory) {
+      query = query.eq("institution_category", filters.institutionCategory);
     }
-    if (filters.district) {
-      query = query.ilike("district", filters.district);
+    if (filters.institutionType) {
+      query = query.ilike("institution_type", filters.institutionType);
+    }
+    if (filters.managementType) {
+      query = query.ilike("management_type", filters.managementType);
     }
     if (filters.universityName) {
       query = query.ilike("university_name", `%${filters.universityName}%`);
@@ -140,12 +238,27 @@ export class SupabaseCollegesRepository implements CollegesRepository {
       query = query.eq("is_partner", filters.isPartner);
     }
     if (filters.q) {
-      query = query.ilike("name", `%${filters.q}%`);
+      // Sanitize both terms before interpolating into a PostgREST `.or()` filter
+      // expression: normalizeSearchQuery strips all filter-syntax characters
+      // (commas, parentheses, wildcards, dots), and the AISHE code branch is
+      // restricted to alphanumerics and hyphens.
+      const norm = normalizeSearchQuery(filters.q);
+      const code = filters.q.trim().replace(/[^A-Za-z0-9-]/g, "");
+      const conditions: string[] = [];
+      if (norm.length > 0) {
+        conditions.push(`normalized_name.ilike.%${norm}%`);
+      }
+      if (code.length > 0) {
+        conditions.push(`aishe_code.ilike.%${code}%`);
+      }
+      if (conditions.length > 0) {
+        query = query.or(conditions.join(","));
+      }
     }
 
     const { data, count, error } = await query
-      .order("is_partner", { ascending: false })
       .order("name", { ascending: true })
+      .order("id", { ascending: true })
       .range(from, to);
 
     if (error) {
@@ -153,7 +266,11 @@ export class SupabaseCollegesRepository implements CollegesRepository {
     }
 
     return {
-      items: (data ?? []).map((r) => mapCollegeRow(r as Record<string, unknown>)),
+      items: (data ?? []).map((r) => {
+        const mapped = mapCollegeRow(r as Record<string, unknown>);
+        mapped.allowedEmailDomains = [];
+        return mapped;
+      }),
       total: count ?? 0,
     };
   }
@@ -162,7 +279,7 @@ export class SupabaseCollegesRepository implements CollegesRepository {
     const admin = getSupabaseAdminClient();
     const { data, error } = await admin
       .from("colleges")
-      .select("*")
+      .select(INTERNAL_COLLEGE_COLUMNS)
       .eq("id", collegeId)
       .maybeSingle();
 
@@ -180,7 +297,7 @@ export class SupabaseCollegesRepository implements CollegesRepository {
     const admin = getSupabaseAdminClient();
     const { data } = await admin
       .from("colleges")
-      .select("*")
+      .select(INTERNAL_COLLEGE_COLUMNS)
       .eq("normalized_name", normalizedName)
       .ilike("state", state)
       .ilike("district", district)
@@ -340,11 +457,19 @@ export class SupabaseCollegesRepository implements CollegesRepository {
         rejection_reason: fields.rejectionReason ?? null,
       })
       .eq("id", requestId)
+      .eq("status", "pending")
       .select("*")
-      .single();
+      .maybeSingle();
 
-    if (error || !data) {
-      throw new Error(`Failed to update college request: ${error?.message ?? "unknown"}`);
+    if (error) {
+      throw new Error(`Failed to update college request: ${error.message}`);
+    }
+    if (!data) {
+      throw new ApiError(
+        422,
+        "UNPROCESSABLE_ENTITY",
+        "Request has already been processed."
+      );
     }
 
     return mapRequestRow(data as Record<string, unknown>);

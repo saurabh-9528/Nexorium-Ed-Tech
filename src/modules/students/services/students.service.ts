@@ -76,6 +76,7 @@ export async function saveStudentAcademics(
   }
 
   let collegeNameSnapshot = input.collegeNameSnapshot ?? "";
+  let resolvedUniversityName: string | null = input.universityName ?? null;
   let verificationStatus: VerificationStatus = "pending_review";
   let verificationMethod: VerificationMethod | null = null;
   let verifiedAt: string | null = null;
@@ -101,6 +102,22 @@ export async function saveStudentAcademics(
     }
 
     collegeNameSnapshot = college.name;
+
+    // Derive/validate universityName using the trusted DB institution record.
+    if (college.institutionCategory === "standalone") {
+      resolvedUniversityName = college.universityName ?? null;
+    } else {
+      const candidateUniversity =
+        input.universityName?.trim() || college.universityName?.trim() || "";
+      if (candidateUniversity.length < 2) {
+        throw new ApiError(
+          400,
+          "VALIDATION_ERROR",
+          "University name is required for affiliated colleges and universities."
+        );
+      }
+      resolvedUniversityName = candidateUniversity;
+    }
 
     if (input.registrationCategory === "partner_college") {
       // 1. Domain email match
@@ -133,6 +150,13 @@ export async function saveStudentAcademics(
     }
   } else {
     // Path C: Unlisted college
+    if (!resolvedUniversityName || resolvedUniversityName.trim().length < 2) {
+      throw new ApiError(
+        400,
+        "VALIDATION_ERROR",
+        "University name is required for unlisted college registration."
+      );
+    }
     verificationStatus = input.collegeAdditionRequestId ? "pending_review" : "unverified";
   }
 
@@ -143,7 +167,7 @@ export async function saveStudentAcademics(
     registrationCategory: input.registrationCategory,
     state: input.state,
     district: input.district,
-    universityName: input.universityName,
+    universityName: resolvedUniversityName,
     collegeNameSnapshot,
     degree: input.degree,
     course: input.courseName,

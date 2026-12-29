@@ -10,6 +10,7 @@ export interface UserProfileDTO {
   mobile: string | null;
   accountStatus: AccountStatus;
   isActive: boolean;
+  sessionRevokedAt?: string | null;
   roles: UserRoleRecord[];
   createdAt: string;
   updatedAt: string;

@@ -1,0 +1,17 @@
+order,filename,bytes,round1_ci_ms,exit_code,purpose
+1,20261203000001_phase1_core_rls.sql,18826,368,0,Core schemas tables roles audit logs student profiles and RLS
+2,20261203000002_phase2_auth_triggers.sql,4443,157,0,Auth triggers and profile provisioning
+3,20261203000003_phase3_colleges_students_storage.sql,3384,126,0,Colleges student onboarding and storage policies
+4,20261203000004_phase4_lms_core.sql,17665,380,0,Courses modules lessons enrollments assignments submissions
+5,20261203000005_phase5_payments_certificates.sql,6225,298,0,Payment orders transactions and certificates
+6,20261203000006_phase6_projects_career.sql,14711,193,0,Projects milestones internships placements and resume storage
+7,20261203000007_phase7_community_notifications_analytics.sql,7363,161,0,Community posts replies notifications and analytics
+8,20261226000001_bug017_atomic_payment_settlement.sql,12426,125,0,Atomic payment settlement RPC and status transition trigger
+9,20261226000002_bug017_c1_reconciliation_hardening.sql,15004,124,0,Payment reconciliation hardening constraints and RPCs
+10,20261226000003_bug007_order_coordination.sql,19937,124,0,Concurrent order coordination and idempotency
+11,20261226000004_bug022_lesson_progress_resume.sql,1309,97,0,Lesson progress resume tracking and trigger
+12,20261226000005_bug032_notification_outbox.sql,3591,291,0,Notification outbox table and updated_at trigger
+13,20261226000006_bug032_notification_worker.sql,7070,263,0,Notification worker claim begin finish RPCs
+14,20261226000007_bug032_event_recipients.sql,2704,262,0,Event recipient lookup RPCs
+15,20261227000001_batch01_notification_reconciliation.sql,9395,141,0,Notification reconciliation hardening
+16,20261227000002_batch03_atomic_college_approval.sql,4389,274,0,Atomic college approval workflow RPC

@@ -8,6 +8,12 @@ const paramsSchema = z.object({
   userId: z.string().uuid(),
 });
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "private, no-store, no-cache, must-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+} as const;
+
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ userId: string }> }
@@ -21,8 +27,12 @@ export async function GET(
     ]);
     const { userId } = paramsSchema.parse(await context.params);
     const result = await getVerificationDocSignedUrl(actor, userId);
-    return apiSuccess(result);
+    const response = apiSuccess(result);
+    Object.entries(NO_STORE_HEADERS).forEach(([k, v]) => response.headers.set(k, v));
+    return response;
   } catch (error) {
-    return handleApiError(error);
+    const response = handleApiError(error);
+    Object.entries(NO_STORE_HEADERS).forEach(([k, v]) => response.headers.set(k, v));
+    return response;
   }
 }

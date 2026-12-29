@@ -79,5 +79,63 @@ describe.skipIf(!process.env.NEXORIUM_TEST_DATABASE_URL)(
       expect(anonExec).toBe("f");
       expect(authExec).toBe("f");
     });
+
+    it("hardens search_colleges_ranked: SECURITY INVOKER, pinned empty search_path, service_role-only EXECUTE, active-only ranking", async () => {
+      const fn = "public.search_colleges_ranked(text, text, text, text, text, text, text, text, boolean, integer, integer)";
+      const meta = await sql(`
+        SELECT
+          p.prosecdef::text || '|' ||
+          EXISTS (
+            SELECT 1 FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS cfg
+            WHERE cfg LIKE 'search_path=%'
+          )::text || '|' ||
+          has_function_privilege('anon', '${fn}', 'EXECUTE')::text || '|' ||
+          has_function_privilege('authenticated', '${fn}', 'EXECUTE')::text || '|' ||
+          has_function_privilege('service_role', '${fn}', 'EXECUTE')::text
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public' AND p.proname = 'search_colleges_ranked';
+      `);
+      expect(meta).toBe("false|true|false|false|true");
+
+      const activeId = randomUUID();
+      const inactiveId = randomUUID();
+      const uniqueState = `Searchstate ${randomUUID().slice(0, 8)}`;
+      const code = `C-99${randomUUID().replace(/\D/g, "").padEnd(9, "7").slice(0, 9)}`;
+
+      await sql(`
+        INSERT INTO public.colleges (
+          id, name, normalized_name, aishe_code, state, district, is_partner, is_active,
+          institution_category, verified_aliases, allowed_email_domains
+        ) VALUES
+          ('${activeId}', 'Zeta Search Hardened Institute', 'zeta search hardened institute', '${code}', '${uniqueState}', 'Hardened District', false, true, 'college', ARRAY['ZSHI'], ARRAY['private-search.edu']),
+          ('${inactiveId}', 'Zeta Search Hardened Institute Inactive', 'zeta search hardened institute inactive', '${code}X', '${uniqueState}', 'Hardened District', false, false, 'college', ARRAY['ZSHII'], ARRAY['private-search.edu']);
+      `);
+
+      try {
+        const byCode = await sql(
+          `SELECT id::text || '|' || rank_score || '|' || total_count FROM public.search_colleges_ranked('${code}', '${uniqueState}', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 20, 0);`
+        );
+        expect(byCode).toBe(`${activeId}|10|1`);
+
+        const byText = await sql(`
+          SELECT string_agg(id::text, ',') FROM public.search_colleges_ranked('zeta search hardened', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 20, 0)
+          WHERE id = '${inactiveId}' OR id = '${activeId}';
+        `);
+        expect(byText).toBe(activeId);
+
+        const filtered = await sql(`
+          SELECT string_agg(id::text, ',') FROM public.search_colleges_ranked(NULL, '${uniqueState}', 'Hardened District', NULL, 'college', NULL, NULL, NULL, false, 20, 0);
+        `);
+        expect(filtered).toBe(activeId);
+
+        const pastEnd = await sql(`
+          SELECT count(*) FROM public.search_colleges_ranked('${code}', '${uniqueState}', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 20, 50);
+        `);
+        expect(pastEnd).toBe("0");
+      } finally {
+        await sql(`DELETE FROM public.colleges WHERE id IN ('${activeId}', '${inactiveId}');`);
+      }
+    });
   }
 );

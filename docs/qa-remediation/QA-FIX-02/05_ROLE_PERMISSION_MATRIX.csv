@@ -1,0 +1,9 @@
+Role,DashboardShell Harness,Real Local Auth Session
+student (unverified),PASS (warning + onboarding CTA; no admin/partner/instructor tiles),BLOCKED (no Supabase CLI/Docker)
+student (verified),PASS (warning hidden; My Learning & Certificates visible),BLOCKED (no Supabase CLI/Docker)
+instructor,PASS (Instructor Studio visible; admin/partner hidden),BLOCKED (no Supabase CLI/Docker)
+mentor,PASS (Projects visible; instructor/admin/partner hidden),BLOCKED (no Supabase CLI/Docker)
+partner,PASS (Partner Portal visible; admin/verification hidden),BLOCKED (no Supabase CLI/Docker)
+college_admin,PASS (Verification Reviews + tenant UUID visible; user admin hidden),BLOCKED (no Supabase CLI/Docker)
+platform_admin,PASS (All governance tiles visible),BLOCKED (no Supabase CLI/Docker)
+super_admin,PASS (All governance tiles visible),BLOCKED (no Supabase CLI/Docker)

@@ -1,17 +1,34 @@
 import { z } from "zod";
 
+export const MAX_COLLEGE_SEARCH_PAGE = 1000;
+export const MAX_COLLEGE_SEARCH_LIMIT = 50;
+
 export const searchCollegesQuerySchema = z
   .object({
     state: z.string().trim().max(100).optional(),
     district: z.string().trim().max(100).optional(),
+    city: z.string().trim().max(100).optional(),
     universityName: z.string().trim().max(200).optional(),
+    institutionCategory: z.enum(["college", "university", "standalone"]).optional(),
+    institutionType: z.string().trim().max(120).optional(),
+    managementType: z.string().trim().max(120).optional(),
     q: z.string().trim().max(200).optional(),
     isPartner: z
       .enum(["true", "false"])
       .transform((v) => v === "true")
       .optional(),
-    page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(50).default(20),
+    page: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_COLLEGE_SEARCH_PAGE)
+      .default(1),
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_COLLEGE_SEARCH_LIMIT)
+      .default(20),
   })
   .strict();
 
